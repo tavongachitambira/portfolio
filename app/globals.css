@@ -4,6 +4,7 @@
 @import "../styles/palette.css";
 @import "../styles/motion.css";
 @import "../styles/clay.css";
+@import "../styles/pipeline.css";
 
 @custom-variant dark (&:is(.dark *));
 

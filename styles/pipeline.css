@@ -1,0 +1,351 @@
+/* PIPELINE STAGE: the hero on the landing page's right column (components/hero/pipeline).
+
+   THE PIN. The stage is `position: sticky` inside a tall wrapper (.sx-pin). The wrapper is one screen plus --sx-run
+   tall, so the stage stays put while the page scrolls --sx-run px, then scrolls away like any other block.
+   Scrolling through that stretch is what powers the picture up (tracker.ts turns it into p).
+     --sx-run   0.58 x the picture's side, never under 18rem: about one flick of a wheel, so nobody waits for it
+     --sx-avail the screen under the desktop top strip; a phone has no strip
+     --sx-s     the picture's side: as wide as the column, at most 52rem, and never taller than --sx-avail
+   Sticky binds to the nearest ancestor that scrolls or clips. On desktop that is the right column, and it measures
+   `top` from the column's content box, so the column's own top padding (the strip, --strip on .landing) already holds
+   the stage clear of the top bar: `top` stays 0. On a phone app/page.tsx makes the column clip with `overflow: clip`
+   (which does not scroll), so the page itself is the scroller. Do not put `overflow: hidden/auto` on any ancestor of
+   .sx-pin: the pin would stop working.
+
+   THE UNIT. Everything on the picture is placed in a 780 x 780 box (scripts/pipeline-scene). --u is one such unit in
+   px, so labels and drawing scale together. It uses container units: `cqw` is relative to the nearest container, and
+   --u is only ever read below .sx-frame, so that is .sx-frame itself (--u is not registered, so it stays a formula
+   until it is used).
+
+   TWO LAYOUTS. Wide: the headline and the cue sit on the picture, in its empty corners. Narrow (column under 600px):
+   they stack above and below it and the small print under each label goes. */
+
+@layer components {
+  .sx-root {
+    container: sxr / inline-size;
+  }
+
+  .sx-pin {
+    --sx-strip: 0px;
+    --sx-vh: 100vh;
+    --sx-air: clamp(0.75rem, 3vh, 2rem);
+    --sx-avail: calc(var(--sx-vh) - var(--sx-strip));
+    --sx-s: min(100cqw, 52rem, calc(var(--sx-avail) - 2 * var(--sx-air)));
+    --sx-run: max(18rem, calc(var(--sx-s) * 0.58));
+    position: relative;
+    height: calc(var(--sx-avail) + var(--sx-run));
+    /* the gap between the finished picture and the next heading, once it has scrolled up */
+    margin-bottom: clamp(3rem, 9vh, 6.5rem);
+  }
+  @supports (height: 100svh) {
+    .sx-pin {
+      --sx-vh: 100svh;
+    }
+  }
+  @media (min-width: 64rem) {
+    .sx-pin {
+      --sx-strip: var(--strip, 0px);
+    }
+  }
+
+  .sx-sticky {
+    position: sticky;
+    top: 0;
+    height: var(--sx-avail);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sx-frame {
+    --u: calc(100cqw / 780);
+    position: relative;
+    flex: none;
+    width: var(--sx-s);
+    container: sxf / inline-size;
+  }
+
+  .sx-sq {
+    position: relative;
+    aspect-ratio: 1 / 1;
+  }
+  .sx-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* the arrows are redrawn on every scroll frame: their own layer, so the rest is not repainted with them */
+  .sx-fly {
+    will-change: transform;
+  }
+
+  /* leader lines from each label to its station */
+  .sx-ld {
+    fill: none;
+    stroke: color-mix(in oklab, var(--ink) 72%, transparent);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+  .sx-dot {
+    fill: var(--ink);
+  }
+  .sx-root [data-leader] {
+    opacity: calc(0.45 + 0.55 * var(--lit, 0.55));
+  }
+
+  /* ---------- labels: a bold name over the stack, in capitals ---------- */
+  .sx-labs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sx-lab {
+    position: absolute;
+    left: calc(var(--u) * var(--x));
+    top: calc(var(--u) * var(--y));
+    width: calc(var(--u) * var(--w));
+    margin: 0;
+    text-align: left;
+  }
+  .sx-lab[data-align="end"] {
+    text-align: right;
+  }
+  .sx-ln {
+    display: flex;
+    align-items: center;
+    gap: max(5px, calc(var(--u) * 8));
+    height: calc(var(--u) * var(--nh));
+    font-size: max(11px, calc(var(--u) * 15));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+    opacity: calc(0.66 + 0.34 * var(--lit, 0.55));
+  }
+  .sx-lab[data-align="end"] .sx-ln {
+    justify-content: flex-end;
+  }
+  .sx-ls {
+    margin-top: calc(var(--u) * 4);
+    font-size: max(9.5px, calc(var(--u) * 11.5));
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    text-wrap: balance;
+    opacity: calc(0.45 + 0.55 * var(--lit, 0.55));
+  }
+  /* the site's lamp, unlit: still learning */
+  .sx-lamp {
+    --bulb-color: color-mix(in oklab, var(--glaze-plum) 30%, var(--clay-base));
+    font-size: max(8px, calc(var(--u) * 9));
+  }
+  @container sxf (max-width: 559px) {
+    .sx-ls {
+      display: none;
+    }
+  }
+
+  /* ---------- the headline, in the quiet space beside the hub ---------- */
+  .sx-title {
+    position: absolute;
+    z-index: 2;
+    left: calc(var(--u) * 560);
+    top: calc(var(--u) * 232);
+    width: calc(var(--u) * 196);
+  }
+  .sx-eyebrow {
+    margin: 0;
+    font-family: var(--font-geist-mono, ui-monospace), ui-monospace, monospace;
+    font-size: max(9px, calc(var(--u) * 11));
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .sx-h {
+    margin: calc(var(--u) * 8) 0 0;
+    font-size: max(19px, calc(var(--u) * 31));
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .sx-h span {
+    color: var(--glaze-peach);
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .sx-h span {
+      color: transparent;
+      background: linear-gradient(135deg, var(--glaze-peach), var(--glaze-plum));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+  /* the hint and the line that replaces it share one cell, so neither sets a height of its own */
+  .sx-sub {
+    display: grid;
+    margin: calc(var(--u) * 12) 0 0;
+    font-size: max(11px, calc(var(--u) * 14));
+    font-weight: 500;
+    line-height: 1.43;
+    color: var(--ink-soft);
+  }
+  .sx-sub > span {
+    grid-area: 1 / 1;
+  }
+  .sx-hint {
+    opacity: calc(1 - var(--fin, 0));
+  }
+  .sx-done {
+    opacity: var(--fin, 0);
+  }
+
+  /* ---------- the cue under the picture: scroll first, then a way into the next section ---------- */
+  .sx-cue {
+    position: absolute;
+    z-index: 2;
+    left: calc(var(--u) * 410);
+    top: calc(var(--u) * 716);
+    width: calc(var(--u) * 330);
+    height: max(2.25rem, calc(var(--u) * 38));
+    display: grid;
+    align-items: center;
+    justify-items: start;
+  }
+  .sx-cue > * {
+    grid-area: 1 / 1;
+  }
+  .sx-cue-a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font-geist-mono, ui-monospace), ui-monospace, monospace;
+    font-size: max(10px, calc(var(--u) * 11));
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    opacity: calc(1 - var(--fin, 0));
+  }
+  .sx-cue-b {
+    align-self: stretch;
+    display: flex;
+    opacity: var(--fin, 0);
+    transform: translateY(calc((1 - var(--fin, 0)) * 6px));
+    /* not reachable (by pointer or keyboard) until the controller marks the stage as finished */
+    visibility: hidden;
+  }
+  .sx-root[data-cta] .sx-cue-b {
+    visibility: visible;
+  }
+  .sx-cta {
+    --clay-surface: var(--clay-base);
+    --clay-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0 1.35em;
+    font-size: max(12px, calc(var(--u) * 13));
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .sx-cta:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+
+  /* ---------- the dots: one per station, only while the hero is being scrolled ---------- */
+  .sx-rail {
+    position: absolute;
+    z-index: 2;
+    right: calc(var(--u) * 11);
+    top: 50%;
+    /* --lift keeps the dots where they are while the stage scrolls away under them (tracker.ts, handOff) */
+    transform: translateY(calc(-50% + var(--lift, 0px)));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    pointer-events: none;
+  }
+  .sx-pip {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ink) 30%, transparent);
+    transition:
+      height 0.25s var(--ease-out, ease-out),
+      background-color 0.25s var(--ease-out, ease-out);
+  }
+  .sx-pip[data-state="past"] {
+    background: color-mix(in oklab, var(--ink) 62%, transparent);
+  }
+  .sx-pip[data-state="on"] {
+    height: 22px;
+    background: var(--glaze-peach);
+  }
+
+  /* ---------- narrow: the headline and the cue stack around the picture ---------- */
+  @container sxr (max-width: 599px) {
+    .sx-pin {
+      /* room for the headline above and the cue below */
+      --sx-s: min(100cqw, calc(var(--sx-avail) - 2 * var(--sx-air) - 10rem));
+    }
+    .sx-frame {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .sx-title {
+      position: static;
+      width: auto;
+      padding-inline: 1.25rem;
+    }
+    .sx-eyebrow {
+      font-size: 0.6875rem;
+    }
+    .sx-h {
+      margin-top: 0.5rem;
+      font-size: 1.75rem;
+    }
+    .sx-sub {
+      margin-top: 0.5rem;
+      font-size: 0.9375rem;
+    }
+    .sx-ls {
+      display: none;
+    }
+    .sx-cue {
+      position: static;
+      width: auto;
+      height: 2.75rem;
+      justify-items: center;
+    }
+  }
+
+  /* reduced motion: no pin, so nothing to scroll through; the controller draws the finished picture */
+  @media (prefers-reduced-motion: reduce) {
+    .sx-pin {
+      --sx-run: 0px;
+    }
+    .sx-rail {
+      display: none;
+    }
+    .sx-pip {
+      transition: none;
+    }
+  }
+}
