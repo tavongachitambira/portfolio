@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "mock:ask": "node scripts/mock-ask.mjs",
+    "gen:pipeline": "node scripts/pipeline-scene/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

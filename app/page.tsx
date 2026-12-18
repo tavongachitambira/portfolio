@@ -3,7 +3,8 @@
 import { useRef } from "react"
 
 import { AssistTriggers } from "@/components/assist/AssistTriggers"
-import { HeroStage } from "@/components/hero/hero-stage"
+// import { HeroStage } from "@/components/hero/hero-stage"
+import { PipelineStage } from "@/components/hero/pipeline/PipelineStage"
 import { Profile } from "@/components/home/Profile"
 import { ProjectTabs } from "@/components/home/ProjectTabs"
 import { Section } from "@/components/home/Section"
@@ -91,11 +92,17 @@ export default function Home() {
               The end padding moved to the content below (--row-bottom), so the hero slot can be exactly
               (column - strip) tall.
               Was, when the bar sat above it and it started under the bar (no top padding): "scrollbar-clay relative w-full overflow-x-hidden overflow-y-auto pb-10 lg:min-h-0 lg:flex-1 lg:pr-6 lg:pb-0 lg:pl-6 xl:pr-12 xl:pb-0 xl:pl-10" */}
+          {/* Phones: this box must not scroll or hold overflow (overflow-x-clip, not hidden/auto), or the pinned hero
+              (components/hero/pipeline, position: sticky) would stick to this box instead of the page and never pin.
+              flow-root keeps the box's block formatting context, which overflow used to give it.
+              Was: "scrollbar-clay relative w-full overflow-x-hidden overflow-y-auto pb-10 lg:min-h-0 lg:flex-1 lg:pt-(--strip) lg:pr-6 lg:pb-0 lg:pl-6 xl:pr-12 xl:pb-0 xl:pl-10" */}
           <div
             ref={rightRef}
-            className="scrollbar-clay relative w-full overflow-x-hidden overflow-y-auto pb-10 lg:min-h-0 lg:flex-1 lg:pt-(--strip) lg:pr-6 lg:pb-0 lg:pl-6 xl:pr-12 xl:pb-0 xl:pl-10"
+            className="scrollbar-clay relative w-full max-lg:flow-root max-lg:overflow-x-clip pb-10 lg:min-h-0 lg:flex-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pt-(--strip) lg:pr-6 lg:pb-0 lg:pl-6 xl:pr-12 xl:pb-0 xl:pl-10"
           >
-            <HeroStage scrollContainerRef={rightRef} isMobile={isMobile} />
+            {/* Was: <HeroStage scrollContainerRef={rightRef} isMobile={isMobile} />
+                The hero is the pipeline stage now: pinned while the visitor scrolls it from input to output. */}
+            <PipelineStage onContinue={handleNavClick} />
 
             {/* Was: className="space-y-16 px-5 lg:px-6 xl:space-y-24 xl:px-6"
                 lg:pb-(--row-bottom): the footer's last row ends on the line the social row ends on. */}
