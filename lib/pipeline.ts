@@ -94,10 +94,11 @@ export interface Pose {
   angle: number
 }
 
-/** Distance between two arrows on a pipe, in scene units (the generator uses the same number to count them). */
-export const ARROW_SPACING = 34
-/** Scene units the arrows travel over the whole power-up. */
-const ARROW_TRAVEL = 420
+/** Distance between two arrows on a pipe, in scene units (the generator uses the same number to count them).
+    Was 34: a dense stream. Half as many now, so each arrow reads as one packet. */
+export const ARROW_SPACING = 68
+/** How fast the arrows drift downstream, in scene units per second. */
+export const ARROW_SPEED = 56
 
 /** The point `s` units along a route, and the way it is heading there. */
 export function along(route: Route, s: number): Pose {
@@ -115,11 +116,15 @@ export function along(route: Route, s: number): Pose {
   const a = pts[lo - 1]
   const b = pts[lo]
   const t = (s - a[3]) / (b[3] - a[3] || 1)
-  return { x: a[0] + t * (b[0] - a[0]), y: a[1] + t * (b[1] - a[1]), angle: b[2] }
+  // the heading turns smoothly between two samples (the short way round), so an arrow leans into a bend
+  // instead of snapping to each segment's angle
+  const turn = ((((b[2] - a[2]) % 360) + 540) % 360) - 180
+  return { x: a[0] + t * (b[0] - a[0]), y: a[1] + t * (b[1] - a[1]), angle: a[2] + t * turn }
 }
 
-/** Arrows slide downstream as the page scrolls: this is the offset of the first one. */
-export const arrowPhase = (p: number) => (p * ARROW_TRAVEL) % ARROW_SPACING
+/** Arrows drift downstream at a steady pace, whatever the page is doing: this is the offset of the first one after
+    `ms` of flowing. (Was a function of p, so every wheel notch made them lurch.) */
+export const arrowPhase = (ms: number) => ((Math.max(ms, 0) / 1000) * ARROW_SPEED) % ARROW_SPACING
 
 /** Where arrow `k` is on a pipe that has filled to `fill`, or null while it should not be seen. Arrows only ride the lit part, fading in at its start and out at its head. */
 export function arrowPose(route: Route, k: number, fill: number, phase: number): (Pose & { opacity: number }) | null {
@@ -164,11 +169,12 @@ export function pinProgress(scrolled: number, pin: number): number {
   return clamp01(scrolled / pin)
 }
 
-/** Past the pin the stage scrolls away. The dot rail should not go with it: it holds its place while it fades out. */
-export function handOff(scrolled: number, pin: number, fadeOver = 140): { lift: number; rail: number } {
-  if (!(pin > 0)) return { lift: 0, rail: 0 }
+/** Past the pin the stage scrolls away, and the dot rail (it lives in the left aside now) fades out with it.
+    Was `{ lift, rail }`: the rail used to sit on the stage, so it had to be lifted to stay put while the stage left. */
+export function handOff(scrolled: number, pin: number, fadeOver = 140): { rail: number } {
+  if (!(pin > 0)) return { rail: 0 }
   const past = Math.max(0, scrolled - pin)
-  return { lift: past, rail: 1 - clamp01(past / fadeOver) }
+  return { rail: 1 - clamp01(past / fadeOver) }
 }
 
 /** Smoothing for p: moves `current` toward `target` by the share of the gap a time constant of `tau` ms covers in `dt` ms. */

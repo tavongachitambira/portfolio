@@ -144,7 +144,7 @@
 /* Landing page, desktop. The right column is the scroller with the top bar floating over it: the bar is
    out of the flow, the scroller fills the column, and the scroller's top padding (--strip) keeps the first
    screen as [bar] + the two blocks. Content that scrolls up passes behind the bar and shows above it, and
-   the bar slides away while the column scrolls down and returns on the way up (hooks/useAutoHide). (It was
+   the bar stays put (it used to slide away while the column scrolled down; hooks/useAutoHide is gone). (It was
    a strip above the scroller, and everything was cut at its bottom edge.) The left aside is a block
    centred in the viewport, so where its first row
    ("Hi, my name is") and last row (the socials) land depends on the viewport; hooks/useRowAlign measures
@@ -168,6 +168,13 @@
   --bar-y: max(0.75rem, calc(var(--hi-y) + 0.625rem - var(--bar-h) / 2));
   /* everything above the scroller: the gap over the bar plus the bar itself */
   --strip: calc(var(--bar-y) + var(--bar-h));
+
+  /* How tall one screen is: what the visitor can see of the page, less what is always covered. A phone has the whole
+     viewport (the section pill covers the top of each screen, see `.screen`); desktop has the column under the top bar. */
+  --screen-h: 100svh;
+}
+@media (min-width: 64rem) {
+  .landing { --screen-h: calc(100svh - var(--strip)); }
 }
 @media (min-width: 64rem) {
   /* The stage fills what is left under the strip (was 100svh - 11.8rem, see "Desktop rhythm" above).
@@ -177,6 +184,43 @@
 }
 @media (min-width: 80rem) {
   .landing { --stage-w: min(36rem, calc((100svh - var(--strip) - 9.8rem) / 1.063)); }
+}
+
+/* ONE SCREEN PER BLOCK. The home page is a stack of screens (the hero, then one per section in lib/data/nav.ts) and
+   scrolling moves from one to the next: each is as tall as the visible page, so once a scroll has settled exactly
+   one of them is on screen. A block taller than the screen (a small phone, a short window) is simply scrolled
+   through before the next one comes in.
+     desktop  the right column is the scroller (`.snap-column`). Paging is done in script (hooks/useScreenPager,
+              lib/pager.ts): native scroll-snap does not let a 100px wheel notch or the keyboard leave a screen
+              in Chromium. The scroller starts under the top bar's strip (app/page.tsx), so a screen's top is the
+              scroller's top and `scrollIntoView` (nav links, the palette) needs no offset.
+     phone    the page scrolls and uses native scroll-snap: app/page.tsx puts `data-landing` on <html> while the home
+              page is on screen, which turns it on there only (the inner pages scroll freely). The first stop is the
+              intro (Sidebar).
+   The hero is the one tall screen (components/hero/pipeline, styles/pipeline.css): taller than the page by the length
+   of its power-up, and a snap area bigger than the scrollport can be rested in anywhere, so the scroll drives it. */
+@layer components {
+  .screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--screen-h);
+    /* phone: the section pill covers the top 56px, so content starts below it */
+    padding-block: 4.5rem 2rem;
+    scroll-snap-align: start;
+    /* a hard flick moves one screen, it does not skip any */
+    scroll-snap-stop: always;
+  }
+}
+@media (min-width: 64rem) {
+  .screen {
+    padding-block: 1.5rem;
+  }
+}
+@media (max-width: 63.999rem) {
+  html[data-landing] {
+    scroll-snap-type: y mandatory;
+  }
 }
 
 @keyframes blink {

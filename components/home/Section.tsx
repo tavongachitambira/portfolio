@@ -6,6 +6,9 @@ import { motion } from "framer-motion"
 import { ViewMore } from "@/components/home/ViewMore"
 import { fadeUp } from "@/lib/motion"
 
+/* One block of the home page = one screen. `.screen` (app/globals.css) makes it as tall as the visible column, centres
+   its content and makes its top a scroll-snap stop, so scrolling moves from one section to the next and never
+   shows two at once. Was: a plain section with `scroll-mt-[68px] lg:scroll-mt-5`, one after another in a long column. */
 export function Section({
   id,
   title,
@@ -19,7 +22,7 @@ export function Section({
   children: ReactNode
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-[68px] lg:scroll-mt-5">
+    <section id={id} aria-labelledby={`${id}-title`} className="screen">
       <motion.div
         variants={fadeUp}
         initial="hidden"

@@ -27,7 +27,8 @@ import {
      data-arrow="i-k"   the k-th arrow on pipe i;   data-bead   the packet at the head of a filling pipe
      data-gear="n"      the four turning gears;     data-line="n"   the three text lines on the output screen
      data-label="i" / data-leader="i"   words and lines, dimmed with their station
-     data-pip="i" / data-rail           the scroll dots */
+     data-pip="i" / data-rail           the scroll dots: they live in the left aside (ProgressRail), so they are
+                                        looked up in `rail`, not in `root` */
 
 const routes: Route[] = scene.pipes.map((p) => ({ len: p.len, points: p.points }))
 
@@ -65,13 +66,11 @@ function css(nodes: readonly Styled[], name: string): Put {
 }
 
 export interface Hand {
-  /** How far the stage has scrolled on past its pin, in px: the dot rail is lifted by this much so it stays put. */
-  lift: number
   /** 0 to 1: how visible the dot rail is. */
   rail: number
 }
 
-export function createController(root: HTMLElement) {
+export function createController(root: HTMLElement, rail: HTMLElement | null) {
   const all = <T extends Element = Element>(selector: string) => Array.from(root.querySelectorAll<T>(selector))
   const each = (n: number) => Array.from({ length: n }, (_, i) => i)
 
@@ -109,13 +108,16 @@ export function createController(root: HTMLElement) {
     return { len: scene.screenLines[n], dash: css(nodes, "stroke-dasharray") }
   })
 
-  const pips = each(4).map((i) => attr(all(`[data-pip="${i}"]`), "data-state"))
-  const rail = { fade: css(all<Styled>("[data-rail]"), "opacity"), lift: css(all<Styled>("[data-rail]"), "--lift") }
+  // the dots sit in the left aside, outside `root`
+  const inRail = <T extends Element = Element>(selector: string) =>
+    rail ? Array.from(rail.querySelectorAll<T>(selector)) : []
+  const pips = each(4).map((i) => attr(inRail(`[data-pip="${i}"]`), "data-state"))
+  const railFade = css(rail ? [rail] : [], "opacity")
 
   const fin = css([root], "--fin")
-  let cta: boolean | undefined
 
-  function draw(p: number, hand: Hand) {
+  /** `flowMs` is how long the arrows have been flowing: they drift with time, not with the scroll position. */
+  function draw(p: number, hand: Hand, flowMs = 0) {
     const tl = timeline(p)
 
     stations.forEach((s, i) => {
@@ -139,7 +141,7 @@ export function createController(root: HTMLElement) {
       if (!on) pipe.tint(pipeTint(fill))
     })
 
-    const phase = arrowPhase(p)
+    const phase = arrowPhase(flowMs)
     for (const a of arrows) {
       const pose = arrowPose(routes[a.pipe], a.k, tl.fill[a.pipe], phase)
       if (!pose) {
@@ -163,16 +165,10 @@ export function createController(root: HTMLElement) {
 
     const active = activeStation(tl.lit)
     pips.forEach((put, i) => put(i === active ? "on" : i < active ? "past" : null))
-    rail.fade(r3(hand.rail))
-    rail.lift(`${r1(hand.lift)}px`)
+    railFade(r3(hand.rail))
 
-    // the hint gives way to the call to action; the link is only reachable once it is showing
+    // the hint gives way to the line that says what the finished picture means
     fin(r3(tl.done))
-    const showCta = tl.done > 0.02
-    if (showCta !== cta) {
-      cta = showCta
-      root.toggleAttribute("data-cta", showCta)
-    }
   }
 
   return { draw }

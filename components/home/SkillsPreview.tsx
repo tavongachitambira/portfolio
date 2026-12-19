@@ -16,11 +16,13 @@ export function SkillsPreview() {
   }, [isMobile])
 
   return (
-    <div className="grid gap-x-6 gap-y-20 pt-12 sm:grid-cols-2">
+    // Two folders across on a phone too, and smaller ones, so the block fits one screen (the home page shows one block
+    // at a time). Was: "grid gap-x-6 gap-y-20 pt-12 sm:grid-cols-2", four folders in a column, three screens tall.
+    <div className="grid grid-cols-2 gap-x-3 gap-y-10 pt-8 sm:gap-x-6 sm:gap-y-20 sm:pt-12">
       {skillGroups.slice(0, SKILLS_PREVIEW_GROUPS).map((group, i) => (
         <div
           key={group.id}
-          className="flex min-h-48 items-end justify-center"
+          className="flex min-h-32 items-end justify-center sm:min-h-48"
         >
           <FolderFloat
             key={`${isMobile ? "mobile" : "desktop"}-${group.id}`}
@@ -41,10 +43,10 @@ export function SkillsPreview() {
             itemColor="#f5f5f5"
             itemTextColor="#18181b"
             labelColor="#f5f5f5"
-            width={170}
-            height={130}
+            width={isMobile ? 148 : 170}
+            height={isMobile ? 114 : 130}
             radius={14}
-            spread={250}
+            spread={isMobile ? 200 : 250}
             lift={26}
             tilt={8}
             flapAngle={34}

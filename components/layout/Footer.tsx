@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useTurnstile } from "@/hooks/useTurnstile"
 import { contactTurnstileAction, validateContact, type ContactErrors } from "@/lib/contact"
+import { labelOf } from "@/lib/data/nav"
 import { motionEase } from "@/lib/motion"
 import { site } from "@/lib/site"
 
@@ -92,20 +93,33 @@ export function Footer() {
     }
   }
 
+  /* The last screen of the home page and the fifth nav section ("Get in touch", lib/data/nav.ts): the heading row
+     is the same as every other section's, the card is centred in the screen and the small print sits at the bottom.
+     Was: a footer at the end of the long column, with `scroll-mt-[68px] pt-4 lg:scroll-mt-5`. On desktop the screen's
+     bottom padding is --row-bottom (it used to be the column's), so the last row still ends on the socials' line. */
   return (
     <motion.footer
       id="connect"
+      aria-labelledby="connect-title"
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.5, ease: motionEase }}
-      className="scroll-mt-[68px] pt-4 lg:scroll-mt-5"
+      className="screen lg:pb-(--row-bottom)"
     >
-      <section aria-labelledby="connect-title" className="clay clay-md p-6 sm:p-8">
+      <div className="flex flex-1 flex-col justify-center">
+      <div className="mb-6 flex items-center gap-4">
+        <h2 id="connect-title" className="text-xs font-bold tracking-[0.2em] text-primary uppercase">
+          {labelOf("connect")}
+        </h2>
+        <span aria-hidden className="h-px flex-1 bg-border" />
+      </div>
+
+      <section aria-labelledby="connect-card-title" className="clay clay-md p-6 sm:p-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
           <div>
             <p className="font-mono text-[11px] font-bold tracking-[0.16em] text-primary uppercase">Open to conversation</p>
-            <h2 id="connect-title" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Let&apos;s connect.</h2>
+            <h3 id="connect-card-title" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Let&apos;s connect.</h3>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
               Have a product, an idea, or a problem worth solving? Leave a note and I&apos;ll get back to you.
             </p>
@@ -155,6 +169,7 @@ export function Footer() {
           </form>
         </div>
       </section>
+      </div>
 
       {/* Was: className="flex flex-col gap-3 pt-8 text-xs text-muted-foreground lg:flex-row lg:items-center lg:justify-between"
           On desktop this row is as tall as the social chips in the left aside (--ctl) with its text centred

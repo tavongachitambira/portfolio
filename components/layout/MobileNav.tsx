@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AssistTriggers } from "@/components/assist/AssistTriggers";
 import { navLinks } from "@/lib/data/nav";
@@ -12,26 +11,14 @@ export function MobileNav({
   isMobile: boolean;
   activeSection: string;
 }) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (!isMobile) return;
-    const onScroll = () => {
-      const el = document.getElementById("profile-title");
-      const footer = document.getElementById("connect");
-      const footerIsVisible = Boolean(footer && footer.getBoundingClientRect().top < window.innerHeight);
-      if (el) setVisible(el.getBoundingClientRect().top <= 56 && !footerIsVisible);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [isMobile]);
-
   const label = navLinks.find((l) => l.id === activeSection)?.label;
 
+  // Was: shown once "Who's behind the code"'s heading had scrolled under the top edge, and hidden again when the
+  // contact footer came into view. Contact is a section now, so the pill follows the active section all the way
+  // to the end; it shows as soon as the first section is on screen (activeSection is "" over the intro and hero).
   return (
     <AnimatePresence>
-      {isMobile && visible && label && (
+      {isMobile && label && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -57,7 +44,7 @@ export function MobileNav({
             </motion.span>
           </AnimatePresence>
 
-          {/* The pill only exists once the hero blocks have scrolled away, so Search/Ask appear then too */}
+          {/* Search and Ask sit in the pill, so they show whenever it does */}
           <AssistTriggers variant="icons" className="ml-auto shrink-0" />
         </motion.div>
       )}

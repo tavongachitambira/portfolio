@@ -40,31 +40,30 @@ const sectionLabels: Record<string, string> = {
   projects: "Projects",
   writing: "Writing",
   skills: "Skills",
+  connect: "Contact",
+}
+
+/** Words that should also find a section, beyond its nav label. */
+const sectionKeywords: Record<string, string> = {
+  connect: "connect message email form hire get in touch",
 }
 
 export function buildCommands({ askEnabled }: PaletteOptions): Command[] {
   const list: Command[] = []
 
+  // Was: the four sections from the loop, then a hand-written "go-connect" entry. Contact is a nav section now,
+  // so the loop covers it (same id, label and icon as before).
   for (const link of navLinks) {
     list.push({
       id: `go-${link.id}`,
       label: sectionLabels[link.id] ?? link.label,
       group: "Go to",
       hint: "Section",
-      keywords: link.label,
+      keywords: [link.label, sectionKeywords[link.id]].filter(Boolean).join(" "),
       icon: link.id,
       action: { type: "section", id: link.id },
     })
   }
-  list.push({
-    id: "go-connect",
-    label: "Contact",
-    group: "Go to",
-    hint: "Section",
-    keywords: "connect message email form hire get in touch",
-    icon: "connect",
-    action: { type: "section", id: "connect" },
-  })
 
   list.push({
     id: "page-projects",

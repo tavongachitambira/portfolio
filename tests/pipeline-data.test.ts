@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { labelOf } from "@/lib/data/nav"
+import { labelOf, navLinks } from "@/lib/data/nav"
 import { pipelineCopy, pipelineStops } from "@/lib/data/pipeline"
 import { skillGroups } from "@/lib/data/skills"
 import { stagePanes } from "@/lib/data/stage"
@@ -30,8 +30,15 @@ describe("pipeline copy", () => {
     expect(new Set(all).size).toBe(all.length)
   })
 
-  it("points the call to action at the section that follows the hero", () => {
-    expect(pipelineCopy.next).toBe(labelOf("profile"))
-    expect(pipelineCopy.nextHref).toBe("#profile")
+  it("has no call-to-action button: the next screen is one scroll away", () => {
+    expect(pipelineCopy).not.toHaveProperty("next")
+    expect(pipelineCopy).not.toHaveProperty("nextHref")
+  })
+})
+
+describe("home sections", () => {
+  it("lists contact last, under the id the palette and the Ask corpus already use", () => {
+    expect(navLinks.map((l) => l.id)).toEqual(["profile", "projects", "writing", "skills", "connect"])
+    expect(labelOf("connect")).toBe("Get in touch")
   })
 })
