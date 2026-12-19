@@ -1,5 +1,10 @@
 import { useEffect, useState, type RefObject } from "react";
 
+/* Which section the nav should mark: the one that fills the middle of what is visible. Every section is a screen
+   of its own (`.screen` in app/globals.css), so this is simply "the last one whose top has passed the middle
+   line"; above the first section (the hero) nothing is marked.
+   Was: the last heading above a line 64px (56px on a phone) from the top, which only made sense while sections
+   ran into each other in one long column, and a special case for the footer. */
 export function useActiveSection(
   ids: readonly string[],
   containerRef: RefObject<HTMLElement | null>,
@@ -14,16 +19,11 @@ export function useActiveSection(
     const onScroll = () => {
       const top = container ? container.getBoundingClientRect().top : 0;
       const height = container ? container.clientHeight : window.innerHeight;
-      const activationLine = isMobile ? 56 : 64;
-      const footer = document.getElementById("connect");
-      if (footer && footer.getBoundingClientRect().top - top < height) {
-        setActive("");
-        return;
-      }
+      const line = height / 2;
       let current = "";
       for (const id of ids) {
-        const el = document.getElementById(`${id}-title`) ?? document.getElementById(id);
-        if (el && el.getBoundingClientRect().top - top <= activationLine) current = id;
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top - top <= line) current = id;
       }
       setActive(current);
     };

@@ -1,5 +1,5 @@
 import type { Hand } from "@/components/hero/pipeline/controller"
-import { easeToward, handOff, pinProgress } from "@/lib/pipeline"
+import { clamp01, easeToward, handOff, pinProgress } from "@/lib/pipeline"
 
 /* Turns scrolling into p. The stage sits in a tall wrapper (`pin`) and is `position: sticky` inside it, so it holds
    still while the page scrolls past the wrapper's spare height. While it holds, the browser pushes it down inside the
@@ -8,7 +8,9 @@ import { easeToward, handOff, pinProgress } from "@/lib/pipeline"
    (the column's padding box or its content box).
 
    p follows that number with a short ease, so a notched mouse wheel does not make the picture step; the dot rail
-   follows the raw number, so it stays glued to the scroll. Nothing here runs React: it only calls `draw`. */
+   follows the raw number, so it stays glued to the scroll. The arrows do not follow the scroll at all: while the
+   stage is on screen and a pipe is lit they drift with time (`flow`), so they move evenly however the wheel does.
+   Nothing here runs React: it only calls `draw`. */
 
 /** Time constant of the ease, in ms: long enough to smooth wheel notches, short enough that the picture never trails the page. */
 const SMOOTHING_MS = 80
@@ -23,7 +25,14 @@ export function stickyScroller(el: HTMLElement): HTMLElement | null {
   return null
 }
 
-export function trackPin(pin: HTMLElement, sticky: HTMLElement, draw: (p: number, hand: Hand) => void): () => void {
+/** Below this p no pipe has started to fill (lib/pipeline.ts: the first one starts at 0.06), so there is nothing to flow. */
+const FLOW_FROM = 0.06
+
+export function trackPin(
+  pin: HTMLElement,
+  sticky: HTMLElement,
+  draw: (p: number, hand: Hand, flowMs: number) => void,
+): () => void {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
 
   let scroller: HTMLElement | null = null
@@ -39,6 +48,11 @@ export function trackPin(pin: HTMLElement, sticky: HTMLElement, draw: (p: number
   let current = 0
   let frame = 0
   let stamp = 0
+  /** Milliseconds the arrows have flowed. Only runs while the stage is on screen. */
+  let flow = 0
+  let onScreen = true
+  /** 0 to 1: the rail only shows once the stage is up near the top (on a phone the intro comes first). */
+  let entered = 1
 
   // pages the visitor has navigated away from stay mounted but hidden; there is nothing to measure then
   const shown = () => pin.isConnected && pin.offsetParent !== null
@@ -72,19 +86,26 @@ export function trackPin(pin: HTMLElement, sticky: HTMLElement, draw: (p: number
     // past the end of the pin the stage is at the bottom of its wrapper and moves with the page
     scrolled = length > 0 && pushed >= length - 1 ? Math.max(length, line - pinTop) : Math.max(0, pushed)
     target = pinProgress(pushed, length)
+    // hidden while the stage is still a good way down the page, in full once it is within 40% of a screen
+    const vh = window.innerHeight
+    entered = clamp01((vh * 0.6 - (pinTop - line)) / (vh * 0.2))
   }
 
   function paint() {
-    draw(current, handOff(scrolled, length))
+    draw(current, { rail: handOff(scrolled, length).rail * entered }, flow)
   }
+
+  const flowing = () => !reduce.matches && onScreen && current > FLOW_FROM
 
   function tick(now: number) {
     frame = 0
     const dt = stamp ? now - stamp : 16
     stamp = now
     current = reduce.matches ? target : easeToward(current, target, dt, SMOOTHING_MS)
+    // a long gap (the tab was in the background) must not throw the arrows ahead
+    if (flowing()) flow += Math.min(dt, 64)
     paint()
-    if (current !== target) frame = requestAnimationFrame(tick)
+    if (current !== target || flowing()) frame = requestAnimationFrame(tick)
     else stamp = 0
   }
 
@@ -116,9 +137,17 @@ export function trackPin(pin: HTMLElement, sticky: HTMLElement, draw: (p: number
   observer.observe(sticky)
   window.addEventListener("resize", onResize, { passive: true })
 
+  // the flow only runs while the stage can be seen: off screen there is nothing to draw
+  const visibility = new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1]?.isIntersecting ?? true
+    if (onScreen) request()
+  })
+  visibility.observe(sticky)
+
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
+    visibility.disconnect()
     window.removeEventListener("resize", onResize)
     bound?.removeEventListener("scroll", onScroll)
     bound = null

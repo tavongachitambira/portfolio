@@ -53,8 +53,8 @@ const PIPE_WAY = [
 ]
 const PZ = 9
 const CORNER = 26
-/** Distance between two arrows riding a pipe, in scene units. */
-export const ARROW_SPACING = 34
+/** Distance between two arrows riding a pipe, in scene units (lib/pipeline.ts has the same number). */
+export const ARROW_SPACING = 68
 
 /** The scene is drawn in a 780 x 780 box: this is how the drawing is moved and scaled to sit in it. */
 export const FRAME = { size: 780, x: 22, y: 30, k: 0.94 }

@@ -334,7 +334,7 @@ export const scene: Scene = {
       ],
     },
   ],
-  arrowCounts: [10, 9, 10],
+  arrowCounts: [5, 5, 5],
   arrow: '<circle r="9" fill="url(#sx-gGlowP)" opacity="0.85"/><path d="M-7 -5.8 L4 0 L-7 5.8 L-4 0 Z" fill="oklch(0.86 0.11 65)" stroke="oklch(0.99 0.03 80)" stroke-width="0.6" stroke-linejoin="round"/>',
   bead: '<circle r="16" fill="url(#sx-gBead)" opacity="0.8"/><circle r="5.4" fill="oklch(0.98 0.03 80)"/>',
   screenLines: [22, 34, 24],

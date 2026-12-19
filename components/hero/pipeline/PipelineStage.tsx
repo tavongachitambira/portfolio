@@ -1,18 +1,19 @@
 "use client"
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react"
+import { useEffect, useRef, type CSSProperties, type RefObject } from "react"
 
 import { createController } from "@/components/hero/pipeline/controller"
 import { labelBoxes, leaderPath, NAME_H } from "@/components/hero/pipeline/layout"
 import { scene } from "@/components/hero/pipeline/scene.generated"
 import { trackPin } from "@/components/hero/pipeline/tracker"
 import { pipelineCopy, pipelineStops } from "@/lib/data/pipeline"
-import { activeStation, pipeTint, routeBounds, stationSink, stationTint, timeline } from "@/lib/pipeline"
+import { pipeTint, routeBounds, stationSink, stationTint, timeline } from "@/lib/pipeline"
 
 /* The first screen of the landing page's right column: how web development, AI engineering and GenAI connect, as
    four isometric stations joined by three pipes. It starts dim with only the web station awake; scrolling a short
-   stretch (the stage stays pinned while it does) switches the line on from input to output, and the dots on the right
-   count the stations. Past that it scrolls away like any other block and "Who's behind the code" follows.
+   stretch (the stage stays pinned while it does) switches the line on from input to output, and the dots at the left
+   edge of the screen (ProgressRail, rendered by the Sidebar) count the stations. Past that the next screen takes over:
+   the page is a stack of screens, one per section (app/page.tsx).
 
    Where things live:
      scene.generated.ts   the art, written by scripts/pipeline-scene (pnpm gen:pipeline). Never edit by hand.
@@ -96,12 +97,7 @@ const chevron = (
   </svg>
 )
 
-export function PipelineStage({
-  onContinue,
-}: {
-  /** Called with the click on "Who's behind the code", so the page can scroll there the way its nav links do. */
-  onContinue?: (e: MouseEvent<HTMLAnchorElement>, href: string) => void
-}) {
+export function PipelineStage({ railRef }: { railRef: RefObject<HTMLElement | null> }) {
   const rootRef = useRef<HTMLElement>(null)
   const pinRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef<HTMLDivElement>(null)
@@ -111,9 +107,10 @@ export function PipelineStage({
     const pin = pinRef.current
     const sticky = stickyRef.current
     if (!root || !pin || !sticky) return
-    const { draw } = createController(root)
+    // the dots are in the Sidebar, which has been committed by the time this runs
+    const { draw } = createController(root, railRef.current)
     return trackPin(pin, sticky, draw)
-  }, [])
+  }, [railRef])
 
   return (
     <section ref={rootRef} className="sx-root" aria-labelledby="sx-heading">
@@ -260,33 +257,15 @@ export function PipelineStage({
                 ))}
               </ol>
 
-              {/* the dots: one per station, only while the hero is being scrolled */}
-              <div className="sx-rail" data-rail aria-hidden="true">
-                {pipelineStops.map((stop, i) => (
-                  <span
-                    key={stop.id}
-                    className="sx-pip"
-                    data-pip={i}
-                    data-state={i === activeStation(START.lit) ? "on" : undefined}
-                  />
-                ))}
-              </div>
+              {/* Was: the dots, one per station, down the picture's right edge. They are in the left aside now. */}
             </div>
 
+            {/* The cue stays once the picture is finished: the next screen is one scroll away.
+                Was: it gave way to a "Who's behind the code" button (removed on request). */}
             <div className="sx-cue">
               <div className="sx-cue-a" aria-hidden="true">
                 {chevron}
                 Scroll
-              </div>
-              <div className="sx-cue-b">
-                <a
-                  className="sx-cta clay clay-btn"
-                  href={pipelineCopy.nextHref}
-                  onClick={onContinue ? (e) => onContinue(e, pipelineCopy.nextHref) : undefined}
-                >
-                  {pipelineCopy.next}
-                  {chevron}
-                </a>
               </div>
             </div>
           </div>

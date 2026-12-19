@@ -1,14 +1,16 @@
 /* PIPELINE STAGE: the hero on the landing page's right column (components/hero/pipeline).
 
    THE PIN. The stage is `position: sticky` inside a tall wrapper (.sx-pin). The wrapper is one screen plus --sx-run
-   tall, so the stage stays put while the page scrolls --sx-run px, then scrolls away like any other block.
+   tall, so the stage stays put while the page scrolls --sx-run px, then the next screen takes over. The wrapper is
+   also the first scroll-snap target of the page (`.screen`, app/globals.css): it is taller than the screen, so the
+   browser lets the visitor rest anywhere inside it, which is what lets the power-up follow the scroll.
    Scrolling through that stretch is what powers the picture up (tracker.ts turns it into p).
      --sx-run   0.58 x the picture's side, never under 18rem: about one flick of a wheel, so nobody waits for it
      --sx-avail the screen under the desktop top strip; a phone has no strip
      --sx-s     the picture's side: as wide as the column, at most 52rem, and never taller than --sx-avail
    Sticky binds to the nearest ancestor that scrolls or clips. On desktop that is the right column, and it measures
-   `top` from the column's content box, so the column's own top padding (the strip, --strip on .landing) already holds
-   the stage clear of the top bar: `top` stays 0. On a phone app/page.tsx makes the column clip with `overflow: clip`
+   `top` from the column's content box. The column starts under the top bar's strip (app/page.tsx: lg:mt-(--strip)),
+   so `top` stays 0. (It used to start behind the bar with the strip as its top padding, which did the same job.) On a phone app/page.tsx makes the column clip with `overflow: clip`
    (which does not scroll), so the page itself is the scroller. Do not put `overflow: hidden/auto` on any ancestor of
    .sx-pin: the pin would stop working.
 
@@ -34,8 +36,9 @@
     --sx-run: max(18rem, calc(var(--sx-s) * 0.58));
     position: relative;
     height: calc(var(--sx-avail) + var(--sx-run));
-    /* the gap between the finished picture and the next heading, once it has scrolled up */
-    margin-bottom: clamp(3rem, 9vh, 6.5rem);
+    scroll-snap-align: start;
+    /* Was: margin-bottom: clamp(3rem, 9vh, 6.5rem), the gap before the next heading. The next screen starts
+       right under the pin now; nothing of one screen shows in another once the scroll has settled. */
   }
   @supports (height: 100svh) {
     .sx-pin {
@@ -209,7 +212,7 @@
     opacity: var(--fin, 0);
   }
 
-  /* ---------- the cue under the picture: scroll first, then a way into the next section ---------- */
+  /* ---------- the cue under the picture: "Scroll", which stays once the picture is finished ---------- */
   .sx-cue {
     position: absolute;
     z-index: 2;
@@ -235,51 +238,30 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--ink-mute);
-    opacity: calc(1 - var(--fin, 0));
   }
-  .sx-cue-b {
-    align-self: stretch;
-    display: flex;
-    opacity: var(--fin, 0);
-    transform: translateY(calc((1 - var(--fin, 0)) * 6px));
-    /* not reachable (by pointer or keyboard) until the controller marks the stage as finished */
-    visibility: hidden;
-  }
-  .sx-root[data-cta] .sx-cue-b {
-    visibility: visible;
-  }
-  .sx-cta {
-    --clay-surface: var(--clay-base);
-    --clay-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6em;
-    padding: 0 1.35em;
-    font-size: max(12px, calc(var(--u) * 13));
-    font-weight: 700;
-    line-height: 1;
-    white-space: nowrap;
-    text-decoration: none;
-    color: var(--ink);
-  }
-  .sx-cta:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 4px;
-  }
+  /* Was: a second cue, .sx-cue-b / .sx-cta, that faded in over this one: a "Who's behind the code" button (removed). */
 
-  /* ---------- the dots: one per station, only while the hero is being scrolled ---------- */
+  /* ---------- the dots: one per station, at the left edge of the screen, only while the hero is being scrolled ----------
+     ProgressRail lives in the left aside (components/layout/Sidebar), so these are fixed to the viewport, not to the
+     stage. The controller sets the rail's opacity: it fades out once the hero has scrolled away, and on a phone it
+     stays hidden until the stage is near the top (the intro comes first there).
+     Was: absolute, at the picture's right edge, lifted by --lift to stay put while the stage scrolled away. */
   .sx-rail {
-    position: absolute;
-    z-index: 2;
-    right: calc(var(--u) * 11);
+    position: fixed;
+    z-index: 20;
+    left: max(0.5rem, env(safe-area-inset-left));
     top: 50%;
-    /* --lift keeps the dots where they are while the stage scrolls away under them (tracker.ts, handOff) */
-    transform: translateY(calc(-50% + var(--lift, 0px)));
+    transform: translateY(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 9px;
     pointer-events: none;
+  }
+  @media (min-width: 64rem) {
+    .sx-rail {
+      left: 0.75rem;
+    }
   }
   .sx-pip {
     width: 6px;

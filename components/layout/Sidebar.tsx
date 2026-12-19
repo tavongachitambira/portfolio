@@ -5,6 +5,7 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import { Check, Copy, Download } from "lucide-react"
 
+import { ProgressRail } from "@/components/hero/pipeline/ProgressRail"
 import { Button } from "@/components/ui/button"
 import { RotatingText } from "@/components/ui/rotating-text"
 import { TypedText } from "@/components/ui/typed-text"
@@ -17,6 +18,8 @@ import { cn } from "@/lib/utils"
 
 interface SidebarProps {
   asideRef: React.Ref<HTMLElement>
+  /** The hero's scroll dots: rendered here, at the left edge, and driven by the hero (components/hero/pipeline). */
+  railRef: React.Ref<HTMLDivElement>
   activeSection: string
   onNavigate: (e: React.MouseEvent<HTMLAnchorElement>, href: string) => void
 }
@@ -24,7 +27,7 @@ interface SidebarProps {
 const reveal = (i: number) =>
   ({ variants: fadeUp, initial: "hidden", animate: "visible", custom: i }) as const
 
-export function Sidebar({ asideRef, activeSection, onNavigate }: SidebarProps) {
+export function Sidebar({ asideRef, railRef, activeSection, onNavigate }: SidebarProps) {
   const [emailCopied, setEmailCopied] = useState(false)
 
   const copyEmail = async () => {
@@ -57,8 +60,12 @@ export function Sidebar({ asideRef, activeSection, onNavigate }: SidebarProps) {
   return (
     <aside
   ref={asideRef}
-  className="flex w-full flex-col justify-between gap-10 px-6 py-10 lg:sticky lg:top-0 lg:h-screen lg:w-1/3 lg:justify-center lg:gap-18 lg:px-6 lg:py-4 xl:w-2/5 xl:px-12"
+  // On a phone the intro is the first screen of the page: max-lg:min-h-svh makes it a whole one (the hero's headline
+  // used to peek in under it) and max-lg:snap-start makes its top the first scroll-snap stop (see `.screen`).
+  className="flex w-full flex-col justify-between gap-10 px-6 py-10 max-lg:min-h-svh max-lg:snap-start lg:sticky lg:top-0 lg:h-screen lg:w-1/3 lg:justify-center lg:gap-18 lg:px-6 lg:py-4 xl:w-2/5 xl:px-12"
 >
+      {/* the hero's scroll dots, fixed at the left edge of the screen (they used to sit on the picture's right) */}
+      <ProgressRail railRef={railRef} />
 
       {/* Block 1: intro. data-row="first" / "last" are the anchors hooks/useRowAlign measures, so the
           right column's top bar lines up with "Hi, my name is" and its footer with the social row. */}

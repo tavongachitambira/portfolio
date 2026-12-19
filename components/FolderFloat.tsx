@@ -104,6 +104,28 @@ export default function FolderFloat({
   }
   useEffect(() => clearHold, [])
 
+  /* Keep the fanned-out items on screen: a folder near a screen edge (the right-hand column on a
+     phone) would push its outer items past it. On open, measure and shift the whole fan sideways. */
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    if (!open) return
+    const rect = el.getBoundingClientRect()
+    const items = el.querySelectorAll<HTMLElement>(".folder-float__item")
+    const first = items[0]?.offsetWidth ?? 0
+    const last = items[items.length - 1]?.offsetWidth ?? 0
+    const centre = rect.left + rect.width / 2
+    const gap = 8
+    const left = centre - spread / 2 - first / 2
+    const right = centre + spread / 2 + last / 2
+    const view = document.documentElement.clientWidth
+    let shift = 0
+    if (right > view - gap) shift = view - gap - right
+    if (left + shift < gap) shift = gap - left
+    el.style.setProperty("--ff-shift", `${Math.round(shift)}px`)
+  }, [open, spread])
+
   const toggle = () => {
     if (trigger === "hover") {
       setOpen(true)
@@ -127,6 +149,7 @@ export default function FolderFloat({
 
   return (
     <div
+      ref={root}
       className="folder-float"
       data-open={open || undefined}
       data-physics={physics || undefined}

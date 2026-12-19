@@ -4,6 +4,7 @@ import {
   along,
   ARROW_SPACING,
   arrowPhase,
+  ARROW_SPEED,
   arrowPose,
   beadPose,
   easeToward,
@@ -150,7 +151,20 @@ describe("along", () => {
         [10, 10, 90, 20],
       ],
     }
-    expect(along(bent, 15)).toEqual({ x: 10, y: 5, angle: 90 })
+    // halfway between a sample heading 0 and one heading 90
+    expect(along(bent, 15)).toEqual({ x: 10, y: 5, angle: 45 })
+  })
+
+  it("turns the short way round, also across the 180 degree seam", () => {
+    const seam: Route = {
+      len: 20,
+      points: [
+        [0, 0, 170, 0],
+        [10, 0, 170, 10],
+        [20, 0, -170, 20],
+      ],
+    }
+    expect(along(seam, 15).angle).toBeCloseTo(180)
   })
 })
 
@@ -181,12 +195,19 @@ describe("arrows", () => {
     expect(arrowPose(r, 0, 0.5, 150 - 6)).toBeNull()
   })
 
-  it("keeps its phase within one spacing as p grows", () => {
-    for (const p of steps) {
-      const ph = arrowPhase(p)
+  it("flows at a steady pace and keeps its phase within one spacing", () => {
+    expect(arrowPhase(0)).toBe(0)
+    expect(arrowPhase(1000)).toBeCloseTo(ARROW_SPEED)
+    for (const ms of [0, 16, 250, 1200, 9999, 123456]) {
+      const ph = arrowPhase(ms)
       expect(ph).toBeGreaterThanOrEqual(0)
       expect(ph).toBeLessThan(ARROW_SPACING)
     }
+  })
+
+  it("moves the same distance in the same time, however the page is scrolled", () => {
+    const step = arrowPhase(100) - arrowPhase(0)
+    expect(arrowPhase(600) - arrowPhase(500)).toBeCloseTo(step)
   })
 })
 
@@ -225,14 +246,14 @@ describe("scroll mapping", () => {
   })
 
   it("holds the rail in place while it fades once the stage moves on", () => {
-    expect(handOff(100, 400)).toEqual({ lift: 0, rail: 1 })
-    expect(handOff(400, 400)).toEqual({ lift: 0, rail: 1 })
-    expect(handOff(470, 400)).toEqual({ lift: 70, rail: 0.5 })
+    expect(handOff(100, 400)).toEqual({ rail: 1 })
+    expect(handOff(400, 400)).toEqual({ rail: 1 })
+    expect(handOff(470, 400)).toEqual({ rail: 0.5 })
     expect(handOff(900, 400).rail).toBe(0)
   })
 
   it("has no rail when there is nothing to scroll through", () => {
-    expect(handOff(0, 0)).toEqual({ lift: 0, rail: 0 })
+    expect(handOff(0, 0)).toEqual({ rail: 0 })
   })
 })
 
