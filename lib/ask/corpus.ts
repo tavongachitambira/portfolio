@@ -36,7 +36,7 @@ export function buildCorpus(): Chunk[] {
   add(
     "site",
     "About this website",
-    "This portfolio is built with Next.js 16, React 19, Tailwind CSS 4 and Framer Motion, written in TypeScript and deployed on Vercel. It has a loading animation of falling letters and turning rings, a command palette (Ctrl or Cmd + K) and this Ask box.",
+    "This portfolio is built with Next.js 16, React 19, Tailwind CSS 4 and Framer Motion, written in TypeScript and deployed on Vercel. It has a loading animation of falling letters and turning rings, a command palette (Ctrl or Cmd + K) and this Ask box. The home page shows one section per screen: a hero that powers itself up (web development, AI engineering and GenAI on one glowing line), then Who's behind the code, Projects, Writing, Skills and Get in touch. The numbered menu on the left (the bar at the top on a phone) shows where you are and jumps between them.",
     "/",
   )
 

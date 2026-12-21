@@ -1,4 +1,4 @@
 export const roles = [
   "Full Stack Engineer",
-  "ML Engineer",
+  "GenAI Engineer",
 ] as const

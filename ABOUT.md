@@ -2,7 +2,7 @@
 
 ## 👋 Hi, I'm Tavonga
 
-I'm a full-stack developer passionate about building beautiful, interactive, and performant web applications. I specialize in modern frontend frameworks and create seamless user experiences with clean, maintainable code.
+I'm a full stack and GenAI engineer passionate about building beautiful, interactive, and performant web applications, and the GenAI that goes into them. I specialize in modern frontend frameworks and create seamless user experiences with clean, maintainable code.
 
 ## 🎯 What I Do
 
@@ -10,6 +10,7 @@ I focus on crafting:
 - **Dynamic web applications** using React and Next.js
 - **Pixel-perfect UI/UX** with Tailwind CSS and modern design systems
 - **Smooth animations and interactions** with Framer Motion
+- **GenAI products**: models, LLMs and RAG behind the web platform (I'm currently learning PyTorch, LLMs and RAG, with a focus on cloud MLOps)
 - **End-to-end solutions** from concept to deployment on Vercel
 
 My approach combines technical excellence with a strong emphasis on user experience and performance.
