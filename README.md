@@ -6,12 +6,16 @@ Live: [tavonga.dev](https://tavongachitambira.vercel.app) · GitHub: [@cypherx72
 
 ## About the project
 
-A single-page portfolio with a split-panel layout: a sticky left aside for navigation and identity, and a right panel where each section (who's behind the code, projects, writing, skills, get in touch) fills one screen; scrolling moves from one to the next. Features a mouse-follow spotlight, animated section transitions via Framer Motion, active-section tracking, and a mobile-responsive sticky nav.
+A single-page portfolio with a split-panel layout: a sticky left aside for identity and navigation, and a right panel that is a stack of screens: a hero, then one screen for each section. Scrolling moves from one screen to the next with one eased scroll (wheel, keyboard, the numbered menu and the ⌘K palette all move the same way) and the screens fade in and out with the scroll, so you never see two sections at once. The hero shows how web development, AI engineering and GenAI connect: four isometric stations on one glowing line that powers itself up when it comes into view.
+
+On desktop the numbered menu in the left aside is the page's scroll indicator: every number has a dot, and a line fills from one to the next as you scroll. On a phone the page scrolls and snaps one screen at a time, and the bar at the top (always on screen, with Search and Ask) names the section you are on.
 
 ### Sections
-- **Who's behind the code** — bio and core skill areas
-- **Projects** — SyncBoard and NPFRS with stack badges and links
-- **Activity & Progress** — GitHub contribution stats and learning activity
+- **Who's behind the code** — web development, AI engineering and GenAI along one line, with SyncBoard and the current GenAI learning
+- **Projects** — SyncBoard with stack badges, links and a case study
+- **Writing** — an index of links to posts that live elsewhere
+- **Skills** — the stack as folders, with a link to the full skills and activity page
+- **Get in touch** — the contact form
 
 ## Tech stack
 
@@ -40,7 +44,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Features
 
-- **Command palette**: `⌘K` / `Ctrl+K`, or the Search bar across the top of the landing page (with Ask beside it when that is on; it stays put). On phones it is the icon pair at the right of the section pill, which shows the current section once you leave the intro (Ask glows like the primary button); the other pages keep a small clay icon pair in the bottom-right corner. Jump to a section, page or case study, copy the email address, open the résumé. Needs no setup.
+- **Command palette**: `⌘K` / `Ctrl+K`, or the Search bar across the top of the landing page (with Ask beside it when that is on; it stays put). On phones it is the icon pair at the right of the section pill, which is always on screen and names the current section (Ask glows like the primary button); the other pages keep a small clay icon pair in the bottom-right corner. Jump to a section, page or case study, copy the email address, open the résumé. Needs no setup.
 - **Case studies**: `/projects/<slug>`. The copy is in `lib/data/case-studies.ts` and the architecture diagram is laid out by `lib/diagram.ts`. Only a project with an entry there gets a page.
 - **Writing**: `/writing` is an index of links to posts that live elsewhere (Medium, a blog). A post counts as published once its `href` in `lib/data/writing.ts` is a real URL; until then it shows as "coming soon". `/feed.xml` lists published posts with links to the original URLs, and the feed is only advertised in `<head>` once there is one.
 - **Share images**: every page has an `opengraph-image` drawn at build time (fonts in `assets/fonts/`). The site origin comes from `site.url` in `lib/site.ts`, so set it to the production domain.
