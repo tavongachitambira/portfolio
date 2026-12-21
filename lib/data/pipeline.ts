@@ -21,13 +21,14 @@ export const pipelineStops: readonly PipelineStop[] = [
 ]
 
 /* Was also `next: labelOf("profile")` and `nextHref: "#profile"`, the button that appeared under the finished
-   picture. The page is a stack of screens now and the "Scroll" cue stays, so there is no button. */
+   picture. The page is a stack of screens and the "Scroll" cue stays, so there is no button. */
 export const pipelineCopy = {
-  eyebrow: "How the two connect",
+  eyebrow: "How it all connects",
   headline: ["From input", "to output."],
-  hint: "Scroll to power it up.",
-  done: "Web in, models in the middle, product out.",
+  /** Shown while the line powers up; the finished line takes its place. */
+  hint: "Powering up…",
+  done: "Web in, GenAI in the middle, product out.",
   /** Read by screen readers instead of the picture. */
   summary:
-    "Web development, AI engineering and GenAI feed one line that ends in a shipped product: web in, models in the middle, product out.",
+    "Web development, AI engineering and GenAI feed one line that ends in a shipped product: web in, GenAI in the middle, product out.",
 } as const

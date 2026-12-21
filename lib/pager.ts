@@ -4,12 +4,13 @@
 
    The page is a stack of screens: the hero and one per section. A screen is described by the range of scroll
    positions at which it fills the view: `top` is where its first edge is aligned, `bottom` where its last edge is.
-   For a block that fits the view they are the same number (one resting place); the hero is taller than the view by
-   the length of its power-up, so it rests anywhere in between, and so does any block on a window too short for it.
-   Inside that range the scroll is free. At either end, one more wheel gesture moves to the next or previous screen.
+   For a block that fits the view they are the same number (one resting place); a block on a window too short for it
+   is taller than the view, so it rests anywhere in between (the hero used to be one too, by the length of its
+   power-up, before it began to play by itself). Inside that range the scroll is free. At either end, one more wheel
+   gesture, or one key press, moves to the next or previous screen.
 
    Why not CSS scroll-snap on desktop: in Chromium a wheel notch smaller than half a screen snaps back to where it
-   was, and the keyboard cannot leave the end of the hero's range at all. (Phones still use scroll-snap: touch
+   was, and the keyboard cannot leave an oversize screen at all. (Phones still use scroll-snap: touch
    flings carry far enough, see `.screen` in app/globals.css.) */
 
 export interface Screen {
@@ -77,4 +78,20 @@ export function settleTarget(y: number, direction: -1 | 0 | 1, screens: readonly
   if (direction > 0) return below
   if (direction < 0) return above
   return y - above <= below - y ? above : below
+}
+
+/** Where the scroll position is, in nav units: 0 when the first nav section fills the view, 1 at the second, and so on
+    (4 at the fifth); fractions in between, so the numbered nav can follow the scroll continuously. Above the first
+    section (the hero) it runs from 0 down to -1 at `origin`, the scroll position of the page's first screen.
+    `tops` are the scroll positions that align each nav section's top edge, in order. */
+export function navProgress(y: number, tops: readonly number[], origin = 0): number {
+  if (!tops.length) return 0
+  if (y <= tops[0]) {
+    const span = tops[0] - origin
+    return span > 0 ? Math.max(-1, (y - tops[0]) / span) : 0
+  }
+  for (let i = 1; i < tops.length; i++) {
+    if (y <= tops[i]) return i - 1 + (y - tops[i - 1]) / (tops[i] - tops[i - 1])
+  }
+  return tops.length - 1
 }

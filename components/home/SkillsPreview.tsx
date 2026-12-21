@@ -16,13 +16,16 @@ export function SkillsPreview() {
   }, [isMobile])
 
   return (
-    // Two folders across on a phone too, and smaller ones, so the block fits one screen (the home page shows one block
-    // at a time). Was: "grid gap-x-6 gap-y-20 pt-12 sm:grid-cols-2", four folders in a column, three screens tall.
-    <div className="grid grid-cols-2 gap-x-3 gap-y-10 pt-8 sm:gap-x-6 sm:gap-y-20 sm:pt-12">
+    // Two folders across on a phone too, and smaller ones. The gaps and the row height follow the height of the screen
+    // (svh, clamped), so the block fits one screen (the home page shows one at a time) on a 600px-tall laptop window as
+    // well as on a 1080p monitor, and the rows never overlap the heading above or the link below.
+    // Was: "grid grid-cols-2 gap-x-3 gap-y-10 pt-8 sm:gap-x-6 sm:gap-y-20 sm:pt-12" with rows "min-h-32 sm:min-h-48":
+    // 650px of content, taller than the screen on a short window, so the heading ended up jammed under the top bar.
+    <div className="grid grid-cols-2 gap-x-3 gap-y-[clamp(1.25rem,5.5svh,5rem)] pt-[clamp(0.25rem,2.5svh,3rem)] sm:gap-x-6">
       {skillGroups.slice(0, SKILLS_PREVIEW_GROUPS).map((group, i) => (
         <div
           key={group.id}
-          className="flex min-h-32 items-end justify-center sm:min-h-48"
+          className="flex min-h-[clamp(7.5rem,19svh,12rem)] items-end justify-center"
         >
           <FolderFloat
             key={`${isMobile ? "mobile" : "desktop"}-${group.id}`}

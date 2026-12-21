@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { settleTarget, wheelMove, type Screen } from "@/lib/pager"
+import { navProgress, settleTarget, wheelMove, type Screen } from "@/lib/pager"
 
 // a hero that is 400px taller than the view (its power-up), then three screens that fit: view = 800
 const screens: Screen[] = [
@@ -85,5 +85,42 @@ describe("settleTarget", () => {
 
   it("has nothing to do without screens", () => {
     expect(settleTarget(100, 1, [])).toBeNull()
+  })
+})
+
+describe("navProgress", () => {
+  // the hero is the first screen (0), then five nav sections one view (800) apart
+  const tops = [800, 1600, 2400, 3200, 4000]
+
+  it("is the section's index when it fills the view", () => {
+    tops.forEach((top, i) => expect(navProgress(top, tops, 0)).toBe(i))
+  })
+
+  it("runs continuously between two sections", () => {
+    expect(navProgress(1200, tops, 0)).toBeCloseTo(0.5)
+    expect(navProgress(1000, tops, 0)).toBeCloseTo(0.25)
+    expect(navProgress(3600, tops, 0)).toBeCloseTo(3.5)
+  })
+
+  it("is between -1 and 0 over the hero, so the first dot is not lit yet", () => {
+    expect(navProgress(0, tops, 0)).toBe(-1)
+    expect(navProgress(400, tops, 0)).toBeCloseTo(-0.5)
+    expect(navProgress(799, tops, 0)).toBeLessThan(0)
+  })
+
+  it("stays within the first and last section outside the page", () => {
+    expect(navProgress(-200, tops, 0)).toBe(-1)
+    expect(navProgress(9999, tops, 0)).toBe(4)
+  })
+
+  it("copes with uneven screens", () => {
+    const uneven = [700, 1500, 1700]
+    expect(navProgress(1100, uneven, 0)).toBeCloseTo(0.5)
+    expect(navProgress(1600, uneven, 0)).toBeCloseTo(1.5)
+  })
+
+  it("has no progress without sections or without a hero to scroll through", () => {
+    expect(navProgress(500, [], 0)).toBe(0)
+    expect(navProgress(0, [0, 800], 0)).toBe(0)
   })
 })

@@ -1,111 +1,48 @@
-import type { Hand } from "@/components/hero/pipeline/controller"
-import { clamp01, easeToward, handOff, pinProgress } from "@/lib/pipeline"
+import { DURATION_MS } from "@/lib/pipeline"
+import { onReady } from "@/lib/ready"
 
-/* Turns scrolling into p. The stage sits in a tall wrapper (`pin`) and is `position: sticky` inside it, so it holds
-   still while the page scrolls past the wrapper's spare height. While it holds, the browser pushes it down inside the
-   wrapper by exactly the distance scrolled, so p = (how far the stage has been pushed) / (wrapper - stage). Measuring
-   the push, rather than working it out from scroll positions, does not depend on where an engine puts the sticky line
-   (the column's padding box or its content box).
+/* Plays the power-up by itself. Nothing here follows the scroll: the hero is one screen of the page like any other, and
+   the picture starts when it comes into view (and the loader has lifted), runs for DURATION_MS, and then goes on
+   flowing (the light streaks, the slow gears) for as long as it stays on screen.
 
-   p follows that number with a short ease, so a notched mouse wheel does not make the picture step; the dot rail
-   follows the raw number, so it stays glued to the scroll. The arrows do not follow the scroll at all: while the
-   stage is on screen and a pipe is lit they drift with time (`flow`), so they move evenly however the wheel does.
-   Nothing here runs React: it only calls `draw`. */
+   When the hero has been scrolled right out of view the picture resets to the dormant state, so it plays again the next
+   time the visitor comes back to it. With reduced motion there is nothing to play: the finished picture, still.
+   Nothing here runs React: it only calls `draw` (components/hero/pipeline/controller.ts). */
 
-/** Time constant of the ease, in ms: long enough to smooth wheel notches, short enough that the picture never trails the page. */
-const SMOOTHING_MS = 80
+/** How much of the stage must be in view before the power-up starts (or carries on). */
+const ENTER = 0.35
+/** Under this much in view the stage counts as scrolled away. Not "exactly 0": a screen scrolled up until its bottom
+    edge meets the scroller's top edge (which is where every page change ends) is still `isIntersecting` with a ratio of
+    exactly 0, and that is no threshold crossing, so the observer never reports it: the picture stayed lit and did not
+    play again on return. A threshold just above 0 is crossed on the way there, and its entry carries the real ratio. */
+const AWAY = 0.02
 
-/** The box `position: sticky` measures against: the nearest ancestor that scrolls or clips, or null for the page itself.
-    On desktop that is the right column; on a phone the column does not clip (page.tsx), so the page scrolls. */
-export function stickyScroller(el: HTMLElement): HTMLElement | null {
-  for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
-    const { overflowX, overflowY } = getComputedStyle(n)
-    if (/auto|scroll|hidden|overlay/.test(overflowX + overflowY)) return n
-  }
-  return null
-}
-
-/** Below this p no pipe has started to fill (lib/pipeline.ts: the first one starts at 0.06), so there is nothing to flow. */
-const FLOW_FROM = 0.06
-
-export function trackPin(
-  pin: HTMLElement,
-  sticky: HTMLElement,
-  draw: (p: number, hand: Hand, flowMs: number) => void,
-): () => void {
+export function trackStage(stage: HTMLElement, draw: (p: number, ms: number, motion: boolean) => void): () => void {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
 
-  let scroller: HTMLElement | null = null
-  let bound: HTMLElement | Window | null = null
-  /** Where the stage's top edge rests while it is pinned, in viewport px: worked out from the layout, then corrected
-      by looking at the stage while it really is stuck. Only the hand-off (the dots) needs it, never p. */
-  let line = 0
-  /** The spare height of the wrapper: how far the page scrolls while the stage is pinned. 0 with reduced motion. */
-  let length = 0
-  /** How far the visitor has scrolled the power-up. Runs on past `length` once the stage has been released. */
-  let scrolled = 0
-  let target = 0
-  let current = 0
+  let ready = false
+  let inView = false
+  /** Milliseconds the picture has been running. Back to 0 when the stage has been scrolled away. */
+  let ms = 0
   let frame = 0
   let stamp = 0
-  /** Milliseconds the arrows have flowed. Only runs while the stage is on screen. */
-  let flow = 0
-  let onScreen = true
-  /** 0 to 1: the rail only shows once the stage is up near the top (on a phone the intro comes first). */
-  let entered = 1
 
-  // pages the visitor has navigated away from stay mounted but hidden; there is nothing to measure then
-  const shown = () => pin.isConnected && pin.offsetParent !== null
-
-  function bind(next: HTMLElement | null) {
-    const want: HTMLElement | Window = next ?? window
-    if (want === bound) return
-    bound?.removeEventListener("scroll", onScroll)
-    bound = want
-    bound.addEventListener("scroll", onScroll, { passive: true })
-  }
-
-  function measure() {
-    if (!shown()) return false
-    scroller = stickyScroller(sticky)
-    bind(scroller)
-    length = pin.offsetHeight - sticky.offsetHeight
-    // the sticky line: `top` below the scroller's content box (the page's own scroller has no padding)
-    const edge = scroller
-      ? scroller.getBoundingClientRect().top + scroller.clientTop + (parseFloat(getComputedStyle(scroller).paddingTop) || 0)
-      : 0
-    line = edge + (parseFloat(getComputedStyle(sticky).top) || 0)
-    return true
-  }
-
-  function read() {
-    const pinTop = pin.getBoundingClientRect().top
-    const stageTop = sticky.getBoundingClientRect().top
-    const pushed = stageTop - pinTop
-    if (pushed > 1 && pushed < length - 1) line = stageTop // stuck right now: this is the line
-    // past the end of the pin the stage is at the bottom of its wrapper and moves with the page
-    scrolled = length > 0 && pushed >= length - 1 ? Math.max(length, line - pinTop) : Math.max(0, pushed)
-    target = pinProgress(pushed, length)
-    // hidden while the stage is still a good way down the page, in full once it is within 40% of a screen
-    const vh = window.innerHeight
-    entered = clamp01((vh * 0.6 - (pinTop - line)) / (vh * 0.2))
-  }
+  const running = () => !reduce.matches && ready && inView
 
   function paint() {
-    draw(current, { rail: handOff(scrolled, length).rail * entered }, flow)
+    if (reduce.matches) draw(1, 0, false)
+    else draw(Math.min(ms / DURATION_MS, 1), ms, true)
   }
-
-  const flowing = () => !reduce.matches && onScreen && current > FLOW_FROM
 
   function tick(now: number) {
     frame = 0
-    const dt = stamp ? now - stamp : 16
+    // a long gap (the tab was in the background) must not throw the picture ahead; a slow device (few frames per
+    // second) must still play it in about the same time, so the cap is far above one frame
+    const dt = stamp ? Math.min(now - stamp, 250) : 16
     stamp = now
-    current = reduce.matches ? target : easeToward(current, target, dt, SMOOTHING_MS)
-    // a long gap (the tab was in the background) must not throw the arrows ahead
-    if (flowing()) flow += Math.min(dt, 64)
+    if (running()) ms += dt
     paint()
-    if (current !== target || flowing()) frame = requestAnimationFrame(tick)
+    if (running()) frame = requestAnimationFrame(tick)
     else stamp = 0
   }
 
@@ -113,43 +50,40 @@ export function trackPin(
     if (!frame) frame = requestAnimationFrame(tick)
   }
 
-  function onScroll() {
-    if (!shown()) return
-    read()
-    request()
-  }
+  paint()
 
-  function onResize() {
-    if (!measure()) return
-    read()
-    request()
-  }
-
-  // first frame: no easing from nothing, the picture starts wherever the page already is (a reload keeps its scroll)
-  if (measure()) {
-    read()
-    current = target
-    paint()
-  }
-
-  const observer = new ResizeObserver(onResize)
-  observer.observe(pin)
-  observer.observe(sticky)
-  window.addEventListener("resize", onResize, { passive: true })
-
-  // the flow only runs while the stage can be seen: off screen there is nothing to draw
-  const visibility = new IntersectionObserver((entries) => {
-    onScreen = entries[entries.length - 1]?.isIntersecting ?? true
-    if (onScreen) request()
+  const stopWaiting = onReady(() => {
+    ready = true
+    if (running()) request()
   })
-  visibility.observe(sticky)
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const last = entries[entries.length - 1]
+      if (!last) return
+      inView = last.intersectionRatio >= ENTER
+      if (last.intersectionRatio < AWAY && ms > 0) {
+        // scrolled right away: the next visit starts from the dormant picture
+        ms = 0
+        stamp = 0
+        paint()
+      }
+      if (running()) request()
+    },
+    { threshold: [0, AWAY, ENTER] },
+  )
+  observer.observe(stage)
+
+  const onMotionChange = () => {
+    paint()
+    if (running()) request()
+  }
+  reduce.addEventListener("change", onMotionChange)
 
   return () => {
     cancelAnimationFrame(frame)
+    stopWaiting()
     observer.disconnect()
-    visibility.disconnect()
-    window.removeEventListener("resize", onResize)
-    bound?.removeEventListener("scroll", onScroll)
-    bound = null
+    reduce.removeEventListener("change", onMotionChange)
   }
 }

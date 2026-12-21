@@ -1,6 +1,6 @@
-/* The hero's pipeline scene: four isometric stations (Web Development, AI Engineering, GenAI, Output) joined by three
-   pipes, drawn as plain SVG. This file only draws; what is lit when, and where the packets ride, is decided at run
-   time (lib/pipeline.ts, components/hero/pipeline).
+/* The hero's pipeline scene: four isometric stations (Web Development, AI Engineering, GenAI, Output) joined by one
+   glowing line, drawn as plain SVG. This file only draws; what is lit when, and where the light streaks ride, is decided
+   at run time (lib/pipeline.ts, components/hero/pipeline).
 
    Colours are the site's own (dark palette: teal and sand with a peach accent). All ids are prefixed `sx-`.
 
@@ -17,7 +17,6 @@ import {
 
 // ---------- palette ----------
 const TEAL = "oklch(0.72 0.09 190)"
-const TEAL_L = "oklch(0.84 0.09 190)"
 const PEACH = "oklch(0.84 0.10 65)"
 const PEACH_L = "oklch(0.93 0.06 70)"
 const CREAM = "oklch(0.87 0.02 92)"
@@ -45,16 +44,28 @@ const STATIONS = [
   [-340, -740],
 ]
 
-/** Pipe routes in world space (rounded at the corners with radius 26, running at z = 9). */
-const PIPE_WAY = [
-  [[34, -20], [34, -150], [-34, -150], [-34, -310]],
-  [[-44, -380], [-110, -380], [-110, -330], [-292, -330]],
-  [[-322, -388], [-322, -540], [-360, -540], [-360, -704]],
+/** The one line, in world space: it starts at the web station, runs through AI engineering and GenAI and ends at the
+    output. Corners are rounded with radius CORNER and it runs at z = PZ. A station swallows the line for a stretch (it
+    runs under what stands on the deck), so what shows is a run between each pair of stations.
+    Was: three separate pipes, one per hop, each with its own fill. */
+const ROUTE = [
+  [34, -20], // web: under the browser window
+  [34, -150],
+  [-34, -150],
+  [-34, -310], // AI engineering: in under the pedestal's front edge
+  [-34, -380],
+  [-110, -380], // ... and out of its back-left edge
+  [-110, -330],
+  [-292, -330], // GenAI: in at the edge of the cluster
+  [-322, -330],
+  [-322, -540], // ... and out behind it
+  [-360, -540],
+  [-360, -704], // output: under the pedestal
 ]
+/** The waypoints (indices into ROUTE) where the line meets a station: the station lights as the glowing head gets there. */
+const PORTS = [0, 3, 7, ROUTE.length - 1]
 const PZ = 9
 const CORNER = 26
-/** Distance between two arrows riding a pipe, in scene units (lib/pipeline.ts has the same number). */
-export const ARROW_SPACING = 68
 
 /** The scene is drawn in a 780 x 780 box: this is how the drawing is moved and scaled to sit in it. */
 export const FRAME = { size: 780, x: 22, y: 30, k: 0.94 }
@@ -79,7 +90,15 @@ function sparkD(r) {
   return `M0 ${f(-r)} Q${f(k)} ${f(-k)} ${f(r)} 0 Q${f(k)} ${f(k)} 0 ${f(r)} Q${f(-k)} ${f(k)} ${f(-r)} 0 Q${f(-k)} ${f(-k)} 0 ${f(-r)} Z`
 }
 
-const arrowShape = () => "M-7 -5.8 L4 0 L-7 5.8 L-4 0 Z"
+/** The light streaks that run along the lit line, drawn as dashes of the route, longest and faintest first. They
+    share one head, so together they make a comet: wide and bright at the front, a thin fading tail behind. */
+export const STREAK_LAYERS = [
+  { len: 96, width: 2.2, opacity: 0.45, color: "oklch(0.74 0.16 48)" },
+  { len: 60, width: 3.6, opacity: 0.7, color: "oklch(0.79 0.16 54)" },
+  { len: 34, width: 5, opacity: 0.92, color: "oklch(0.86 0.13 62)" },
+  { len: 12, width: 5.6, opacity: 1, color: "oklch(0.97 0.05 85)" },
+  { len: 52, width: 16, opacity: 0.2, color: "oklch(0.78 0.16 50)" },
+]
 
 // ---------- the scene ----------
 export function buildScene() {
@@ -93,6 +112,9 @@ export function buildScene() {
   const linear = (id, list, x1 = 0, y1 = 0, x2 = 0, y2 = 1) =>
     defs.push(`<linearGradient id="sx-${id}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}">${stops(list)}</linearGradient>`)
   const radial = (id, list) => defs.push(`<radialGradient id="sx-${id}" cx="0.5" cy="0.5" r="0.5">${stops(list)}</radialGradient>`)
+  /** A gradient in scene space (not relative to the shape): the line is coloured by where it is on the picture. */
+  const linearScene = (id, list, x1, y1, x2, y2) =>
+    defs.push(`<linearGradient id="sx-${id}" gradientUnits="userSpaceOnUse" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}">${stops(list)}</linearGradient>`)
 
   /** A Gaussian blur as an SVG filter whose region fits `pts` (plus 3 sigma, plus `grow` for a stroke's half width). */
   function blur(pts, std, grow = 0) {
@@ -117,6 +139,8 @@ export function buildScene() {
   linear("gScreen", [[0, "oklch(0.22 0.04 190)"], [1, "oklch(0.15 0.03 190)"]])
   radial("gSpark", [[0, "oklch(0.97 0.05 80)"], [0.5, PEACH], [1, PEACH, 0]])
   radial("gBead", [[0, "oklch(0.99 0.03 80)"], [0.45, PEACH_L], [1, PEACH, 0]])
+  // the glowing line: teal at the web end, cooler and brighter toward the output (the picture's bottom to its top)
+  linearScene("gLine", [[0, "oklch(0.80 0.11 186)"], [0.55, "oklch(0.86 0.10 197)"], [1, "oklch(0.91 0.09 176)"]], 0, 668, 0, 118)
   radial("gGlowT", [[0, TEAL, 0.55], [1, TEAL, 0]])
   radial("gGlowP", [[0, PEACH, 0.55], [1, PEACH, 0]])
 
@@ -220,35 +244,58 @@ export function buildScene() {
     return poly(pts, { fill: url("gPad"), stroke: accent, stroke_width: 1.2, stroke_opacity: 0.55, stroke_linejoin: "round" })
   }
 
-  // ---------- pipes ----------
-  const pipes = PIPE_WAY.map((way) => {
-    const world = rounded(way, CORNER)
+  // ---------- the line ----------
+  const route = (() => {
+    const world = rounded(ROUTE, CORNER)
     const screen = world.map(([u, v]) => P(u, v, PZ))
     const { samples, total } = resample(screen, 5)
-    return { world, d: pline(screen), samples, len: total }
-  })
+    // how far along the line each station is met: the waypoint, projected onto the drawn polyline
+    const reach = PORTS.map((i) => {
+      const [tx, ty] = P(ROUTE[i][0], ROUTE[i][1], PZ)
+      let best = Infinity
+      let at = 0
+      let run = 0
+      for (let k = 1; k < screen.length; k++) {
+        const [ax, ay] = screen[k - 1]
+        const [bx, by] = screen[k]
+        const dx = bx - ax
+        const dy = by - ay
+        const l2 = dx * dx + dy * dy
+        const t = l2 ? Math.max(0, Math.min(1, ((tx - ax) * dx + (ty - ay) * dy) / l2)) : 0
+        const d = Math.hypot(tx - (ax + t * dx), ty - (ay + t * dy))
+        if (d < best) {
+          best = d
+          at = run + t * Math.sqrt(l2)
+        }
+        run += Math.sqrt(l2)
+      }
+      return Math.round((at / total) * 10000) / 10000
+    })
+    return { world, screen, d: pline(screen), samples, len: total, reach }
+  })()
 
-  function pipeBase(i) {
-    const { d } = pipes[i]
-    const shadowPts = pipes[i].world.map(([u, v]) => P(u, v, FLOOR + 6))
-    const round = { fill: "none", stroke_linecap: "round", stroke_linejoin: "round" }
+  const round = { fill: "none", stroke_linecap: "round", stroke_linejoin: "round" }
+
+  /** The channel the line runs in, and its soft shadow on the floor. Always drawn: the line is dormant until the glow arrives. */
+  function lineBase() {
+    const shadowPts = route.world.map(([u, v]) => P(u, v, FLOOR + 6))
     return [
-      path(pline(shadowPts), { ...round, stroke: "#000", stroke_width: 13, opacity: 0.38, filter: blur(shadowPts, 5, 6.5) }),
-      path(d, { ...round, stroke: "oklch(0.17 0.035 190)", stroke_width: 22 }),
-      path(d, { ...round, stroke: "oklch(0.48 0.07 190)", stroke_width: 20 }),
-      path(d, { ...round, stroke: "oklch(0.66 0.08 190)", stroke_width: 3, opacity: 0.55, transform: "translate(-2,-4.5)" }),
-      path(d, { ...round, stroke: "oklch(0.13 0.03 190)", stroke_width: 13 }),
+      path(pline(shadowPts), { ...round, stroke: "#000", stroke_width: 11, opacity: 0.4, filter: blur(shadowPts, 5, 5.5) }),
+      // a rim, then the channel's dark floor, then the unpowered trace
+      path(route.d, { ...round, stroke: "oklch(0.44 0.06 190)", stroke_width: 15, opacity: 0.85 }),
+      path(route.d, { ...round, stroke: "oklch(0.11 0.025 190)", stroke_width: 12.5 }),
+      path(route.d, { ...round, stroke: "oklch(0.40 0.06 190)", stroke_width: 2, opacity: 0.9 }),
     ].join("")
   }
 
-  /** The glowing part of a pipe. The run time wraps it in a group whose dash pattern is how far the pipe has filled. */
-  function pipeLit(i) {
-    const { d } = pipes[i]
-    const screen = pipes[i].world.map(([u, v]) => P(u, v, PZ))
+  /** The glow. The run time wraps it in a group whose dash pattern is how far the line has been powered. */
+  function lineLit() {
+    const r = { fill: "none", stroke_linejoin: "round" }
     return [
-      path(d, { fill: "none", stroke: TEAL, stroke_width: 15, stroke_linejoin: "round", opacity: 0.55, filter: blur(screen, 5, 7.5) }),
-      path(d, { fill: "none", stroke: "oklch(0.55 0.09 190)", stroke_width: 11, stroke_linejoin: "round" }),
-      path(d, { fill: "none", stroke: TEAL_L, stroke_width: 3.2, stroke_linejoin: "round", opacity: 0.8, transform: "translate(-1,-2)" }),
+      path(route.d, { ...r, stroke: TEAL, stroke_width: 24, opacity: 0.3, filter: blur(route.screen, 7, 12) }),
+      path(route.d, { ...r, stroke: url("gLine"), stroke_width: 9, opacity: 0.55, filter: blur(route.screen, 2.4, 4.5) }),
+      path(route.d, { ...r, stroke: url("gLine"), stroke_width: 4.2 }),
+      path(route.d, { ...r, stroke: "oklch(0.97 0.04 190)", stroke_width: 1.5, opacity: 0.9 }),
     ].join("")
   }
 
@@ -466,17 +513,13 @@ export function buildScene() {
   }
   const floor = path(grid.join(" "), { fill: "none", stroke: "#fff", stroke_width: 0.8, opacity: 0.045 })
 
-  // ---------- arrows and the packet ----------
-  // The run time clones these: one glowing arrow (it rides a pipe, pointing downstream) and the packet that leads a filling pipe.
-  const arrowCounts = pipes.map((pp) => Math.floor(pp.len / ARROW_SPACING) + 1)
-  const arrow =
-    `<circle r="9" fill="${url("gGlowP")}" opacity="0.85"/>` +
-    `<path d="${arrowShape()}" fill="oklch(0.86 0.11 65)" stroke="oklch(0.99 0.03 80)" stroke-width="0.6" stroke-linejoin="round"/>`
+  // ---------- the packet ----------
+  // The run time moves this: the bead that leads the glow as the line powers up.
   const bead = `<circle r="16" fill="${url("gBead")}" opacity="0.8"/><circle r="5.4" fill="oklch(0.98 0.03 80)"/>`
 
   // ---------- what the run time needs to know ----------
   // (draw everything that registers a filter before `defs` is read below)
-  const pipeArt = pipes.map((_, i) => ({ base: pipeBase(i), lit: pipeLit(i) }))
+  const lineArt = { base: lineBase(), lit: lineLit() }
   const toStage = ([x, y]) => [Math.round((FRAME.x + x * FRAME.k) * 10) / 10, Math.round((FRAME.y + y * FRAME.k) * 10) / 10]
   const centres = STATIONS.map(([u, v]) => P(u, v, 0))
   return {
@@ -497,15 +540,18 @@ export function buildScene() {
         anchors: Object.fromEntries(Object.entries(st.anchors).map(([k, v]) => [k, toStage(v)])),
       }
     }),
-    pipes: pipes.map((pp, i) => ({
-      base: pipeArt[i].base,
-      lit: pipeArt[i].lit,
-      len: Math.round(pp.len * 100) / 100,
+    route: {
+      base: lineArt.base,
+      lit: lineArt.lit,
+      /** The path the glow and the streaks are drawn along, in scene units. */
+      d: route.d,
+      len: Math.round(route.len * 100) / 100,
       /** [x, y, angle in degrees, arc length] every ~5 units, in scene units */
-      points: pp.samples.map(([x, y, a, s]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(a * 10) / 10, Math.round(s * 10) / 10]),
-    })),
-    arrowCounts,
-    arrow,
+      points: route.samples.map(([x, y, a, s]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(a * 10) / 10, Math.round(s * 10) / 10]),
+      /** How far along the line (0 to 1) it meets each station: web, AI engineering, GenAI, output. */
+      reach: route.reach,
+    },
+    streak: STREAK_LAYERS,
     bead,
     screenLines: SCREEN_LINES.map((l) => l.len),
   }

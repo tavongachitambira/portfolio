@@ -188,39 +188,126 @@
 
 /* ONE SCREEN PER BLOCK. The home page is a stack of screens (the hero, then one per section in lib/data/nav.ts) and
    scrolling moves from one to the next: each is as tall as the visible page, so once a scroll has settled exactly
-   one of them is on screen. A block taller than the screen (a small phone, a short window) is simply scrolled
-   through before the next one comes in.
+   one of them is on screen. A block taller than the screen (a very small window) is simply scrolled through before
+   the next one comes in; the blocks are sized (clamp / vh) to avoid that down to about 560px of height.
      desktop  the right column is the scroller (`.snap-column`). Paging is done in script (hooks/useScreenPager,
-              lib/pager.ts): native scroll-snap does not let a 100px wheel notch or the keyboard leave a screen
-              in Chromium. The scroller starts under the top bar's strip (app/page.tsx), so a screen's top is the
-              scroller's top and `scrollIntoView` (nav links, the palette) needs no offset.
+              lib/pager.ts, eased by lib/scroll.ts): native scroll-snap does not let a 100px wheel notch or the keyboard
+              leave a screen in Chromium. The scroller starts under the top bar's strip (app/page.tsx), so a screen's
+              top is the scroller's top and `scrollIntoView` (nav links, the palette) needs no offset.
      phone    the page scrolls and uses native scroll-snap: app/page.tsx puts `data-landing` on <html> while the home
               page is on screen, which turns it on there only (the inner pages scroll freely). The first stop is the
-              intro (Sidebar).
-   The hero is the one tall screen (components/hero/pipeline, styles/pipeline.css): taller than the page by the length
-   of its power-up, and a snap area bigger than the scrollport can be rested in anywhere, so the scroll drives it. */
+              intro (Sidebar). The pill at the top (components/layout/MobileNav) names the section, so a section's own
+              heading is for screen readers only there (components/home/Section).
+   The padding is two variables so a screen can say what it needs: the phone's pill covers the top 56px (12px of air under
+   it makes 4.25rem); the contact screen's end padding follows the left aside's social row (--row-bottom); the hero
+   takes both off the height it fits its picture into (styles/pipeline.css).
+   Was: `padding-block: 4.5rem 2rem` (1.5rem on desktop, in an unlayered rule that also beat `lg:pb-(--row-bottom)` on the
+   contact screen) and `justify-content: center` on the screen itself. */
 @layer components {
   .screen {
+    --screen-pt: 4.25rem;
+    --screen-pb: 1.5rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-height: var(--screen-h);
-    /* phone: the section pill covers the top 56px, so content starts below it */
-    padding-block: 4.5rem 2rem;
+    padding-block: var(--screen-pt) var(--screen-pb);
     scroll-snap-align: start;
     /* a hard flick moves one screen, it does not skip any */
     scroll-snap-stop: always;
   }
-}
-@media (min-width: 64rem) {
-  .screen {
-    padding-block: 1.5rem;
+  @media (min-width: 64rem) {
+    .screen {
+      --screen-pt: 1.5rem;
+      --screen-pb: 1.5rem;
+    }
   }
 }
 @media (max-width: 63.999rem) {
   html[data-landing] {
     scroll-snap-type: y mandatory;
   }
+}
+
+/* The scroll itself does the transition: as a screen comes in it fades up from a little below and settles, and as it
+   leaves it fades away upwards, so the move from one screen to the next reads as one soft dissolve instead of a cut
+   between two hard edges. It is a CSS scroll-driven animation (a `view()` timeline on the screen's content), so it
+   follows the scroll exactly: the tween on desktop, a finger on a phone. It is on the content (`.screen-fx`), never on
+   `.screen`: the screen's own box stays untransformed, which is what the pager measures and scroll-snap aligns.
+   Browsers without scroll-driven animations (and reduced motion) just show every screen as it is.
+   The entry and exit animations use the `entry` and `exit` ranges of the timeline: those end / begin when the box fills
+   the view, whatever its height, so a screen taller than a short window is not left half faded. */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.97);
+  }
+}
+@keyframes screen-out {
+  to {
+    opacity: 0;
+    transform: translateY(-2rem) scale(0.97);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .screen-fx {
+      animation: screen-in linear, screen-out linear;
+      animation-timeline: view(), view();
+      animation-range: entry 0% entry 100%, exit 0% exit 100%;
+    }
+  }
+}
+
+/* THE NUMBERED NAV IS THE PAGE'S SCROLL INDICATOR (desktop; components/layout/Sidebar). hooks/useNavProgress writes
+   --nav-p on the <nav> as the page scrolls: 0 when the first section fills the view, 1 at the second, 4 at the fifth,
+   fractions in between, and negative over the hero. Each link carries its own index (--i); its dot lights as the
+   progress reaches it and the line below it fills as the progress leaves it, so the dots and the line are the numbers'
+   own. (Was: a marker that jumped to the active link, and four separate dots fixed at the right edge during the hero.) */
+.nav-track {
+  --nav-p: -1;
+}
+.nav-dot {
+  --on: clamp(0, calc(var(--nav-p) - var(--i) + 1), 1);
+  position: absolute;
+  top: 50%;
+  left: 0.1875rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-top: -0.21875rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  box-sizing: border-box;
+  z-index: 1;
+}
+.nav-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--primary);
+  opacity: var(--on);
+  transform: scale(calc(0.5 + 0.5 * var(--on)));
+}
+/* the current one also gets the soft ring */
+[aria-current="location"] > .nav-dot {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 20%, transparent);
+}
+.nav-seg {
+  position: absolute;
+  top: 50%;
+  left: 0.40625rem;
+  width: 1px;
+  height: 100%;
+  background: color-mix(in oklab, var(--muted-foreground) 28%, transparent);
+}
+.nav-seg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  transform-origin: top;
+  transform: scaleY(clamp(0, calc(var(--nav-p) - var(--i)), 1));
 }
 
 @keyframes blink {

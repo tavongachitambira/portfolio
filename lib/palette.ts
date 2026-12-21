@@ -35,28 +35,23 @@ export interface PaletteOptions {
   askEnabled: boolean
 }
 
-const sectionLabels: Record<string, string> = {
-  profile: "Profile",
-  projects: "Projects",
-  writing: "Writing",
-  skills: "Skills",
-  connect: "Contact",
-}
-
+/* A section is called the same everywhere it is listed: the numbered nav, the phone's pill and here (lib/data/nav.ts has
+   the names). The words it used to go by ("Profile", "Contact") still find it: they are search keywords. */
 /** Words that should also find a section, beyond its nav label. */
 const sectionKeywords: Record<string, string> = {
-  connect: "connect message email form hire get in touch",
+  profile: "profile about me who",
+  connect: "contact connect message email form hire",
 }
 
 export function buildCommands({ askEnabled }: PaletteOptions): Command[] {
   const list: Command[] = []
 
   // Was: the four sections from the loop, then a hand-written "go-connect" entry. Contact is a nav section now,
-  // so the loop covers it (same id, label and icon as before).
+  // so the loop covers it (same id and icon as before; the label is the nav's, "Get in touch", where it was "Contact").
   for (const link of navLinks) {
     list.push({
       id: `go-${link.id}`,
-      label: sectionLabels[link.id] ?? link.label,
+      label: link.label,
       group: "Go to",
       hint: "Section",
       keywords: [link.label, sectionKeywords[link.id]].filter(Boolean).join(" "),
