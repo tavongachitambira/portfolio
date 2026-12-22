@@ -83,6 +83,16 @@
   animation-direction: reverse;
 }
 
+/* the phone pill's label (components/layout/MobileNav): the new name fades up as it arrives. A keyed element with this
+   animation and no exit: the exit-then-enter swap it had before could stay stuck on an old name when screens went by
+   faster than the swap. (The global reduced-motion rule below covers it.) */
+@keyframes pill-label-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+}
+.pill-label {
+  animation: pill-label-in 0.18s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

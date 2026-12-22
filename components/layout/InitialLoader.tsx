@@ -15,6 +15,7 @@ import {
 import { GlyphField } from "@/components/layout/GlyphField"
 import { RingGauge } from "@/components/layout/RingGauge"
 import { roles } from "@/lib/data/profile"
+import { markReady } from "@/lib/ready"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -80,7 +81,10 @@ export function InitialLoader() {
   }, [phase])
 
   useEffect(() => {
-    if (hasCompletedInitialLoad) return
+    if (hasCompletedInitialLoad) {
+      markReady()
+      return
+    }
 
     let minElapsed = false
     let ready = false
@@ -95,7 +99,11 @@ export function InitialLoader() {
       creep.stop()
       animate(target, 100, { duration: FILL_MS / 1000, ease: "easeOut" })
       hasCompletedInitialLoad = true
-      later(() => setPhase(reduceMotion ? "done" : "exit"), FILL_MS + 250)
+      // the curtain starts to lift: the hero's power-up begins now, so it is playing as the page comes into view
+      later(() => {
+        markReady()
+        setPhase(reduceMotion ? "done" : "exit")
+      }, FILL_MS + 250)
       later(() => setPhase("done"), FILL_MS + 250 + (reduceMotion ? 0 : EXIT_S * 1000 + 150))
     }
 

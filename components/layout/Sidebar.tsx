@@ -1,15 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useState, type CSSProperties, type Ref } from "react"
 import { motion } from "framer-motion"
 import { Check, Copy, Download } from "lucide-react"
 
-import { ProgressRail } from "@/components/hero/pipeline/ProgressRail"
 import { Button } from "@/components/ui/button"
 import { RotatingText } from "@/components/ui/rotating-text"
 import { TypedText } from "@/components/ui/typed-text"
-import { fadeIn, fadeUp, motionSpring } from "@/lib/motion"
+import { fadeIn, fadeUp } from "@/lib/motion"
 import { navLinks } from "@/lib/data/nav"
 import { roles } from "@/lib/data/profile"
 import { socials } from "@/lib/data/socials"
@@ -18,8 +17,8 @@ import { cn } from "@/lib/utils"
 
 interface SidebarProps {
   asideRef: React.Ref<HTMLElement>
-  /** The hero's scroll dots: rendered here, at the left edge, and driven by the hero (components/hero/pipeline). */
-  railRef: React.Ref<HTMLDivElement>
+  /** the numbered nav: hooks/useNavProgress writes the scroll position into it (--nav-p) */
+  navRef: Ref<HTMLElement>
   activeSection: string
   onNavigate: (e: React.MouseEvent<HTMLAnchorElement>, href: string) => void
 }
@@ -27,7 +26,7 @@ interface SidebarProps {
 const reveal = (i: number) =>
   ({ variants: fadeUp, initial: "hidden", animate: "visible", custom: i }) as const
 
-export function Sidebar({ asideRef, railRef, activeSection, onNavigate }: SidebarProps) {
+export function Sidebar({ asideRef, navRef, activeSection, onNavigate }: SidebarProps) {
   const [emailCopied, setEmailCopied] = useState(false)
 
   const copyEmail = async () => {
@@ -59,14 +58,20 @@ export function Sidebar({ asideRef, railRef, activeSection, onNavigate }: Sideba
 
   return (
     <aside
-  ref={asideRef}
-  // On a phone the intro is the first screen of the page: max-lg:min-h-svh makes it a whole one (the hero's headline
-  // used to peek in under it) and max-lg:snap-start makes its top the first scroll-snap stop (see `.screen`).
-  className="flex w-full flex-col justify-between gap-10 px-6 py-10 max-lg:min-h-svh max-lg:snap-start lg:sticky lg:top-0 lg:h-screen lg:w-1/3 lg:justify-center lg:gap-18 lg:px-6 lg:py-4 xl:w-2/5 xl:px-12"
->
-      {/* the hero's scroll dots, fixed at the left edge of the screen (they used to sit on the picture's right) */}
-      <ProgressRail railRef={railRef} />
-
+      ref={asideRef}
+      // On a phone the intro is the first screen of the page: a whole one (max-lg:min-h-svh) and the first scroll-snap
+      // stop (max-lg:snap-start; see `.screen`). Its content is centred in it, under the section pill (max-lg:pt-[4.25rem], the same room as `.screen`), with
+      // the socials straight under the buttons; the pill shows here too (components/layout/MobileNav).
+      // Was: "flex w-full flex-col justify-between gap-10 px-6 py-10 max-lg:min-h-svh max-lg:snap-start ...": the intro at
+      // the top and the socials at the bottom with a screen's worth of blank in between.
+      // The space between the three blocks (lg:gap-[clamp(...)]) is 4.5rem on any window 686px tall or more, as it always was,
+      // and gives way below that: the aside is about 520px of content plus two gaps (--aside-c is that content, plus the
+      // 22px of margin the clamp leaves), so with the fifth nav link it overflowed a 640px-tall window and cut off the
+      // socials. Between 1024 and 1279px wide the social row wraps onto a second line unless the window is short
+      // (see the row below), which makes the content 640 instead of 542.
+      // Was: lg:gap-18.
+      className="flex w-full flex-col gap-10 px-6 max-lg:min-h-svh max-lg:snap-start max-lg:snap-always max-lg:justify-center max-lg:gap-8 max-lg:pt-[4.25rem] max-lg:pb-6 lg:sticky lg:top-0 lg:h-screen lg:w-1/3 lg:justify-center lg:[--aside-c:542px] lg:max-xl:[--aside-c:640px] lg:max-xl:short:[--aside-c:542px] lg:gap-[clamp(1rem,calc((100svh_-_var(--aside-c))_/_2),4.5rem)] lg:px-6 lg:py-4 xl:w-2/5 xl:px-12"
+    >
       {/* Block 1: intro. data-row="first" / "last" are the anchors hooks/useRowAlign measures, so the
           right column's top bar lines up with "Hi, my name is" and its footer with the social row. */}
       <header data-row="first" className="flex flex-col gap-6 lg:gap-(--intro-gap)">
@@ -89,7 +94,7 @@ export function Sidebar({ asideRef, railRef, activeSection, onNavigate }: Sideba
           {...reveal(2)}
           className="max-w-sm text-base font-medium leading-relaxed text-muted-foreground lg:text-lead"
         >
-          I build models and the web products around them.
+          I build GenAI products and the web platforms around them.
         </motion.p>
 
         <motion.div {...reveal(3)} className="flex flex-row flex-wrap gap-3">
@@ -105,9 +110,13 @@ export function Sidebar({ asideRef, railRef, activeSection, onNavigate }: Sideba
         </motion.div>
       </header>
 
-      {/* Block 2: nav */}
+      {/* Block 2: the numbered nav, which is also the page's scroll indicator. Every number has a dot and a line down to
+          the next one; hooks/useNavProgress writes how far the page has scrolled into --nav-p on this element, and the
+          dots and lines fill to match (`.nav-track` in app/globals.css). Where you are is the lit number.
+          Was: a marker (layoutId) that jumped to the active link, plus four dots at the right edge of the hero. */}
       <nav
-        className="hidden flex-col items-start lg:flex"
+        ref={navRef}
+        className="nav-track hidden flex-col items-start lg:flex"
         aria-label="Sections"
       >
         {navLinks.map((link, i) => {
@@ -118,25 +127,14 @@ export function Sidebar({ asideRef, railRef, activeSection, onNavigate }: Sideba
                 href={`#${link.id}`}
                 onClick={(e) => onNavigate(e, `#${link.id}`)}
                 aria-current={isActive ? "location" : undefined}
+                style={{ "--i": i } as CSSProperties}
                 className={cn(
                   "group relative grid grid-cols-[1.75rem_auto] items-center gap-3 py-(--nav-pad) pl-5 text-left font-mono text-[11px] font-bold tracking-[0.12em] uppercase transition-colors duration-300",
                   isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {isActive && (
-                  <>
-                    <motion.span
-                      layoutId="nav-route-rail"
-                      className="absolute top-1/2 left-0 h-8 w-px -translate-y-1/2 bg-primary"
-                      transition={motionSpring}
-                    />
-                    <motion.span
-                      layoutId="nav-route-marker"
-                      className="absolute top-1/2 left-0.75 size-1.75 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_18%,transparent)]"
-                      transition={motionSpring}
-                    />
-                  </>
-                )}
+                {i < navLinks.length - 1 && <span aria-hidden className="nav-seg" />}
+                <span aria-hidden className="nav-dot" />
                 <span
                   className={cn(
                     "text-[10px] tabular-nums transition-colors",

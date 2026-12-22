@@ -1,48 +1,43 @@
 "use client"
 
-import { useEffect, useRef, type CSSProperties, type RefObject } from "react"
+import { useEffect, useRef, type CSSProperties } from "react"
 
 import { createController } from "@/components/hero/pipeline/controller"
 import { labelBoxes, leaderPath, NAME_H } from "@/components/hero/pipeline/layout"
 import { scene } from "@/components/hero/pipeline/scene.generated"
-import { trackPin } from "@/components/hero/pipeline/tracker"
+import { trackStage } from "@/components/hero/pipeline/tracker"
 import { pipelineCopy, pipelineStops } from "@/lib/data/pipeline"
-import { pipeTint, routeBounds, stationSink, stationTint, timeline } from "@/lib/pipeline"
+import { stationSink, stationTint, STREAKS, timeline } from "@/lib/pipeline"
 
-/* The first screen of the landing page's right column: how web development, AI engineering and GenAI connect, as
-   four isometric stations joined by three pipes. It starts dim with only the web station awake; scrolling a short
-   stretch (the stage stays pinned while it does) switches the line on from input to output, and the dots at the left
-   edge of the screen (ProgressRail, rendered by the Sidebar) count the stations. Past that the next screen takes over:
-   the page is a stack of screens, one per section (app/page.tsx).
+/* The first screen of the landing page's right column: how web development, AI engineering and GenAI connect, as four
+   isometric stations on one glowing line. It lands dim with only the web station awake and powers itself up when it
+   comes into view: the glow runs from input to output, each station switching on as it arrives, and light streaks keep
+   flowing along it afterwards. Scrolling does not drive it; the page is a stack of screens, one per section
+   (app/page.tsx), and this is the first.
 
    Where things live:
      scene.generated.ts   the art, written by scripts/pipeline-scene (pnpm gen:pipeline). Never edit by hand.
-     lib/pipeline.ts      p -> what is lit, how far each pipe has filled, where the arrows are. Pure, unit-tested.
+     lib/pipeline.ts      time -> what is lit, how far the glow has run, where the streaks and the bead are. Pure.
      controller.ts        writes one frame of that into the nodes rendered below, by data attribute.
-     tracker.ts           scroll position -> p, with a short ease.
+     tracker.ts           starts the power-up when the stage is in view and the loader has lifted.
      layout.ts            where the labels and their leader lines sit.
-     styles/pipeline.css  the pin (sticky + a tall wrapper), sizes, type and the narrow layout.
+     styles/pipeline.css  sizes, type and the narrow layout.
 
    The markup is the p = 0 picture, so the server renders exactly what lands on screen; the controller takes over once
    hydrated. Nothing in the initial markup depends on the visitor's motion preference (the server cannot know it): with
-   reduced motion the CSS gives the pin no length and the controller draws p = 1. */
+   reduced motion the controller draws the finished picture instead.
+   Was: a pinned stage that the scroll powered up (a sticky stage in a tall wrapper), three pipes with an arrow every
+   68 units, and a rail of four dots down the side. */
 
 const vars = (o: Record<string, string | number>) => o as CSSProperties
 
 const { frame } = scene
 const FRAME = `translate(${frame.x} ${frame.y}) scale(${frame.k})`
 const VIEW = `0 0 ${frame.size} ${frame.size}`
-const START = timeline(0)
+const START = timeline(0, scene.route.reach)
 
 // the order things overlap in: far ones first
 const STATIONS_BACK_TO_FRONT = [3, 2, 1, 0]
-const PIPES_BACK_TO_FRONT = [2, 1, 0]
-
-// the area a pipe's dimming filter covers: its points, with room for the tube, its glow and the shadow 37 units below
-const pipeRegions = scene.pipes.map((p) => {
-  const box = routeBounds({ len: p.len, points: p.points }, 34)
-  return { ...box, h: box.h + 40 }
-})
 
 const r2 = (x: number) => String(Math.round(x * 100) / 100)
 
@@ -97,177 +92,146 @@ const chevron = (
   </svg>
 )
 
-export function PipelineStage({ railRef }: { railRef: RefObject<HTMLElement | null> }) {
+export function PipelineStage() {
   const rootRef = useRef<HTMLElement>(null)
-  const pinRef = useRef<HTMLDivElement>(null)
-  const stickyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const root = rootRef.current
-    const pin = pinRef.current
-    const sticky = stickyRef.current
-    if (!root || !pin || !sticky) return
-    // the dots are in the Sidebar, which has been committed by the time this runs
-    const { draw } = createController(root, railRef.current)
-    return trackPin(pin, sticky, draw)
-  }, [railRef])
+    if (!root) return
+    const { draw } = createController(root)
+    return trackStage(root, draw)
+  }, [])
 
   return (
-    <section ref={rootRef} className="sx-root" aria-labelledby="sx-heading">
-      <div ref={pinRef} className="sx-pin">
-        <div ref={stickyRef} className="sx-sticky">
-          <div className="sx-frame">
-            <div className="sx-title">
-              <p className="sx-eyebrow">{pipelineCopy.eyebrow}</p>
-              <h2 id="sx-heading" className="sx-h">
-                {pipelineCopy.headline[0]}
-                <br />
-                <span>{pipelineCopy.headline[1]}</span>
-              </h2>
-              <p className="sx-sub" aria-hidden="true">
-                <span className="sx-hint">{pipelineCopy.hint}</span>
-                <span className="sx-done">{pipelineCopy.done}</span>
-              </p>
-            </div>
+    <section ref={rootRef} className="sx-root screen" aria-labelledby="sx-heading" data-screen="hero">
+      <div className="sx-frame screen-fx">
+        <div className="sx-title">
+          <p className="sx-eyebrow">{pipelineCopy.eyebrow}</p>
+          <h2 id="sx-heading" className="sx-h">
+            {pipelineCopy.headline[0]}
+            <br />
+            <span>{pipelineCopy.headline[1]}</span>
+          </h2>
+          <p className="sx-sub" aria-hidden="true">
+            <span className="sx-hint">{pipelineCopy.hint}</span>
+            <span className="sx-done">{pipelineCopy.done}</span>
+          </p>
+        </div>
 
-            <div className="sx-sq">
-              <p className="sr-only">{pipelineCopy.summary}</p>
+        <div className="sx-sq">
+          <p className="sr-only">{pipelineCopy.summary}</p>
 
-              {/* Four layers of one picture, drawn back to front. They are separate SVGs so that what moves on every
-                  scroll frame (the arrows) is not repainted together with what only changes now and then, and
-                  because Safari is quicker with several small filters than with one big drawing. All share one
-                  viewBox; the gradients and blurs live in the first and are referenced from the others. */}
+          {/* Four layers of one picture, drawn back to front. They are separate SVGs so that what moves on every
+              frame (the streaks and the bead) is not repainted together with what only changes now and then, and
+              because Safari is quicker with several small filters than with one big drawing. All share one
+              viewBox; the gradients and blurs live in the first and are referenced from the others. */}
 
-              {/* floor, soft shadows, light on the floor, the stations' decks */}
-              <svg className="sx-svg" viewBox={VIEW} aria-hidden="true" focusable="false">
-                <defs dangerouslySetInnerHTML={{ __html: scene.defs }} />
-                <defs>
-                  {scene.stations.map((st, i) => (
-                    <filter
-                      key={i}
-                      id={`sx-tint-${i}`}
-                      filterUnits="userSpaceOnUse"
-                      x={st.region.x}
-                      y={st.region.y}
-                      width={st.region.w}
-                      height={st.region.h}
-                      colorInterpolationFilters="sRGB"
-                    >
-                      <feColorMatrix data-tint={i} type="matrix" values={stationTint(START.lit[i])} />
-                    </filter>
-                  ))}
-                  {pipeRegions.map((box, i) => (
-                    <filter
-                      key={i}
-                      id={`sx-ptint-${i}`}
-                      filterUnits="userSpaceOnUse"
-                      x={box.x}
-                      y={box.y}
-                      width={box.w}
-                      height={box.h}
-                      colorInterpolationFilters="sRGB"
-                    >
-                      <feColorMatrix data-pipe-tint={i} type="matrix" values={pipeTint(START.fill[i])} />
-                    </filter>
-                  ))}
-                </defs>
-                <g transform={FRAME}>
-                  <g dangerouslySetInnerHTML={{ __html: scene.floor }} />
-                  {STATIONS_BACK_TO_FRONT.map((i) => (
-                    <g key={i}>
-                      <g dangerouslySetInnerHTML={{ __html: scene.stations[i].shadow }} />
-                      <g
-                        data-glow={i}
-                        opacity={r2(0.55 * START.lit[i])}
-                        dangerouslySetInnerHTML={{ __html: scene.stations[i].glow }}
-                      />
-                    </g>
-                  ))}
-                  {STATIONS_BACK_TO_FRONT.map((i) => (
-                    <Station key={i} i={i} html={scene.stations[i].platform} />
+          {/* floor, soft shadows, light on the floor, the stations' decks */}
+          <svg className="sx-svg" viewBox={VIEW} aria-hidden="true" focusable="false">
+            <defs dangerouslySetInnerHTML={{ __html: scene.defs }} />
+            <defs>
+              {scene.stations.map((st, i) => (
+                <filter
+                  key={i}
+                  id={`sx-tint-${i}`}
+                  filterUnits="userSpaceOnUse"
+                  x={st.region.x}
+                  y={st.region.y}
+                  width={st.region.w}
+                  height={st.region.h}
+                  colorInterpolationFilters="sRGB"
+                >
+                  <feColorMatrix data-tint={i} type="matrix" values={stationTint(START.lit[i])} />
+                </filter>
+              ))}
+            </defs>
+            <g transform={FRAME}>
+              <g dangerouslySetInnerHTML={{ __html: scene.floor }} />
+              {STATIONS_BACK_TO_FRONT.map((i) => (
+                <g key={i}>
+                  <g dangerouslySetInnerHTML={{ __html: scene.stations[i].shadow }} />
+                  <g
+                    data-glow={i}
+                    opacity={r2(0.55 * START.lit[i])}
+                    dangerouslySetInnerHTML={{ __html: scene.stations[i].glow }}
+                  />
+                </g>
+              ))}
+              {STATIONS_BACK_TO_FRONT.map((i) => (
+                <Station key={i} i={i} html={scene.stations[i].platform} />
+              ))}
+            </g>
+          </svg>
+
+          {/* the line: the channel it runs in, and the glow that is revealed along it as it powers up */}
+          <svg className="sx-svg" viewBox={VIEW} aria-hidden="true" focusable="false">
+            <g transform={FRAME}>
+              <g dangerouslySetInnerHTML={{ __html: scene.route.base }} />
+              <g data-line-lit strokeDasharray="0 99999" dangerouslySetInnerHTML={{ __html: scene.route.lit }} />
+            </g>
+          </svg>
+
+          {/* what moves along the line, redrawn on every frame: the light streaks and the packet that leads the glow.
+              Under the stations' objects, so they slip behind the decks' furniture like the line does. */}
+          <svg className="sx-svg sx-fly" viewBox={VIEW} aria-hidden="true" focusable="false">
+            <g transform={FRAME}>
+              {Array.from({ length: STREAKS }, (_, k) => (
+                <g key={k} data-streak={k} opacity="0" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  {scene.streak.map((layer, j) => (
+                    <path
+                      key={j}
+                      data-streak-layer={`${k}-${j}`}
+                      d={scene.route.d}
+                      stroke={layer.color}
+                      strokeOpacity={layer.opacity}
+                      strokeWidth={layer.width}
+                      strokeDasharray={`${layer.len} 99999`}
+                      strokeDashoffset={layer.len}
+                    />
                   ))}
                 </g>
-              </svg>
+              ))}
+              <g data-bead opacity="0" dangerouslySetInnerHTML={{ __html: scene.bead }} />
+            </g>
+          </svg>
 
-              {/* the pipes: a dark tube, and a glowing core that fills along it */}
-              <svg className="sx-svg" viewBox={VIEW} aria-hidden="true" focusable="false">
-                <g transform={FRAME}>
-                  {PIPES_BACK_TO_FRONT.map((i) => (
-                    <g key={i}>
-                      <g
-                        data-pipe-fx={i}
-                        filter={`url(#sx-ptint-${i})`}
-                        dangerouslySetInnerHTML={{ __html: scene.pipes[i].base }}
-                      />
-                      <g
-                        data-pipe-lit={i}
-                        strokeDasharray="0 9999"
-                        dangerouslySetInnerHTML={{ __html: scene.pipes[i].lit }}
-                      />
-                    </g>
-                  ))}
-                </g>
-              </svg>
+          {/* what stands on the decks, and the lines to the labels */}
+          <svg className="sx-svg" viewBox={VIEW} aria-hidden="true" focusable="false">
+            <g transform={FRAME}>
+              {STATIONS_BACK_TO_FRONT.map((i) => (
+                <Station key={i} i={i} html={scene.stations[i].objects} />
+              ))}
+            </g>
+            <g>
+              {labelBoxes.map((_, i) => {
+                const path = leaderPath(i)
+                const end = path[path.length - 1]
+                return (
+                  <g key={i} data-leader={i} style={vars({ "--lit": START.lit[i] })}>
+                    <polyline
+                      className="sx-ld"
+                      vectorEffect="non-scaling-stroke"
+                      points={path.map(([x, y]) => `${r2(x)},${r2(y)}`).join(" ")}
+                    />
+                    <circle className="sx-dot" cx={r2(end[0])} cy={r2(end[1])} r="3" />
+                  </g>
+                )
+              })}
+            </g>
+          </svg>
 
-              {/* the arrows that ride the lit pipes: the only thing that is redrawn on every scroll frame */}
-              <svg className="sx-svg sx-fly" viewBox={VIEW} aria-hidden="true" focusable="false">
-                <g transform={FRAME}>
-                  {scene.arrowCounts.flatMap((count, pipe) =>
-                    Array.from({ length: count }, (_, k) => (
-                      <g
-                        key={`${pipe}-${k}`}
-                        data-arrow={`${pipe}-${k}`}
-                        opacity="0"
-                        dangerouslySetInnerHTML={{ __html: scene.arrow }}
-                      />
-                    )),
-                  )}
-                </g>
-              </svg>
+          <ol className="sx-labs">
+            {pipelineStops.map((stop, i) => (
+              <Label key={stop.id} i={i} />
+            ))}
+          </ol>
+        </div>
 
-              {/* what stands on the decks, the packet that leads a filling pipe, and the lines to the labels */}
-              <svg className="sx-svg" viewBox={VIEW} aria-hidden="true" focusable="false">
-                <g transform={FRAME}>
-                  {STATIONS_BACK_TO_FRONT.map((i) => (
-                    <Station key={i} i={i} html={scene.stations[i].objects} />
-                  ))}
-                  <g data-bead opacity="0" dangerouslySetInnerHTML={{ __html: scene.bead }} />
-                </g>
-                <g>
-                  {labelBoxes.map((_, i) => {
-                    const path = leaderPath(i)
-                    const end = path[path.length - 1]
-                    return (
-                      <g key={i} data-leader={i} style={vars({ "--lit": START.lit[i] })}>
-                        <polyline
-                          className="sx-ld"
-                          vectorEffect="non-scaling-stroke"
-                          points={path.map(([x, y]) => `${r2(x)},${r2(y)}`).join(" ")}
-                        />
-                        <circle className="sx-dot" cx={r2(end[0])} cy={r2(end[1])} r="3" />
-                      </g>
-                    )
-                  })}
-                </g>
-              </svg>
-
-              <ol className="sx-labs">
-                {pipelineStops.map((stop, i) => (
-                  <Label key={stop.id} i={i} />
-                ))}
-              </ol>
-
-              {/* Was: the dots, one per station, down the picture's right edge. They are in the left aside now. */}
-            </div>
-
-            {/* The cue stays once the picture is finished: the next screen is one scroll away.
-                Was: it gave way to a "Who's behind the code" button (removed on request). */}
-            <div className="sx-cue">
-              <div className="sx-cue-a" aria-hidden="true">
-                {chevron}
-                Scroll
-              </div>
-            </div>
+        {/* The cue stays once the picture is finished: the next screen is one scroll away. */}
+        <div className="sx-cue">
+          <div className="sx-cue-a" aria-hidden="true">
+            <span className="sx-chev">{chevron}</span>
+            Scroll
           </div>
         </div>
       </div>

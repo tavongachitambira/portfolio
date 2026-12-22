@@ -34,7 +34,7 @@ const paragraphs: ReactNode[] = [
 
 export function Profile() {
   return (
-    <div className="space-y-5 max-sm:space-y-3">
+    <div className="space-y-[clamp(0.75rem,2.2svh,1.25rem)]">
       {paragraphs.map((text, i) => (
         <motion.p
           key={i}
@@ -43,8 +43,10 @@ export function Profile() {
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
           custom={i}
-          // max-sm: smaller type so the three paragraphs fit one phone screen (the home page shows one block at a time)
-          className={cn("text-[1.06rem] font-normal leading-relaxed tracking-wide text-foreground/85 max-sm:text-[0.9rem] max-sm:leading-[1.55] max-sm:tracking-normal")}
+          // The type is 1.06rem on every screen that has the height for it and eases down to 0.92rem on a short one, so the three
+          // paragraphs fit one screen (the home page shows one block at a time) without the phone ever reading smaller than
+          // the desktop. Was: "max-sm:text-[0.9rem]" on every phone, which made this block's type visibly smaller than the rest.
+          className={cn("text-[clamp(0.92rem,2.5svh,1.06rem)] font-normal leading-relaxed tracking-wide text-foreground/85 max-lg:text-[clamp(0.875rem,2.25svh,1.06rem)] max-sm:leading-[1.55] max-sm:tracking-normal")}
         >
           {text}
         </motion.p>

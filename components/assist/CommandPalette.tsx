@@ -25,6 +25,7 @@ import { useAssist } from "@/components/assist/AssistProvider"
 import { useReturnFocus } from "@/components/assist/useReturnFocus"
 import { copyText } from "@/lib/clipboard"
 import { buildCommands, groupCommands, searchCommands, type Command, type CommandAction } from "@/lib/palette"
+import { scrollToSection } from "@/lib/scroll"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -53,9 +54,8 @@ const visibleById = (id: string) =>
 function goToSection(id: string, push: (href: string) => void) {
   const el = visibleById(id)
   if (window.location.pathname === "/" && el) {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    // every section is a scroll-snap stop under the right scroll-padding, so this lands exactly where the nav links do
-    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+    // the same eased scroll the nav links use (lib/scroll.ts), so it lands exactly where they do
+    scrollToSection(el)
   } else {
     push(`/#${id}`)
   }

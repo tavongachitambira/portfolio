@@ -1,18 +1,13 @@
 /* PIPELINE STAGE: the hero on the landing page's right column (components/hero/pipeline).
 
-   THE PIN. The stage is `position: sticky` inside a tall wrapper (.sx-pin). The wrapper is one screen plus --sx-run
-   tall, so the stage stays put while the page scrolls --sx-run px, then the next screen takes over. The wrapper is
-   also the first scroll-snap target of the page (`.screen`, app/globals.css): it is taller than the screen, so the
-   browser lets the visitor rest anywhere inside it, which is what lets the power-up follow the scroll.
-   Scrolling through that stretch is what powers the picture up (tracker.ts turns it into p).
-     --sx-run   0.58 x the picture's side, never under 18rem: about one flick of a wheel, so nobody waits for it
-     --sx-avail the screen under the desktop top strip; a phone has no strip
+   ONE SCREEN. The hero is the first screen of the page like every other (`.screen`, app/globals.css): as tall as what the
+   visitor can see, with the picture centred in it. It powers itself up when it comes into view (tracker.ts); scrolling
+   does not drive it, so there is no pin, no sticky stage and no spare scroll length.
+     --sx-avail the room inside the screen: its height (`--screen-h`: the screen under the desktop top strip, or the whole
+                phone viewport) less the screen's own padding (`--screen-pt` / `--screen-pb`, app/globals.css; on a phone
+                the top one is the room for the section pill)
      --sx-s     the picture's side: as wide as the column, at most 52rem, and never taller than --sx-avail
-   Sticky binds to the nearest ancestor that scrolls or clips. On desktop that is the right column, and it measures
-   `top` from the column's content box. The column starts under the top bar's strip (app/page.tsx: lg:mt-(--strip)),
-   so `top` stays 0. (It used to start behind the bar with the strip as its top padding, which did the same job.) On a phone app/page.tsx makes the column clip with `overflow: clip`
-   (which does not scroll), so the page itself is the scroller. Do not put `overflow: hidden/auto` on any ancestor of
-   .sx-pin: the pin would stop working.
+   Was: the stage was `position: sticky` in a wrapper one screen plus --sx-run tall, and the scroll powered the picture up.
 
    THE UNIT. Everything on the picture is placed in a 780 x 780 box (scripts/pipeline-scene). --u is one such unit in
    px, so labels and drawing scale together. It uses container units: `cqw` is relative to the nearest container, and
@@ -25,39 +20,10 @@
 @layer components {
   .sx-root {
     container: sxr / inline-size;
-  }
-
-  .sx-pin {
-    --sx-strip: 0px;
-    --sx-vh: 100vh;
-    --sx-air: clamp(0.75rem, 3vh, 2rem);
-    --sx-avail: calc(var(--sx-vh) - var(--sx-strip));
+    --sx-avail: calc(var(--screen-h, 100svh) - var(--screen-pt, 0px) - var(--screen-pb, 0px));
+    --sx-air: clamp(0.5rem, 2.4vh, 2rem);
     --sx-s: min(100cqw, 52rem, calc(var(--sx-avail) - 2 * var(--sx-air)));
-    --sx-run: max(18rem, calc(var(--sx-s) * 0.58));
-    position: relative;
-    height: calc(var(--sx-avail) + var(--sx-run));
-    scroll-snap-align: start;
-    /* Was: margin-bottom: clamp(3rem, 9vh, 6.5rem), the gap before the next heading. The next screen starts
-       right under the pin now; nothing of one screen shows in another once the scroll has settled. */
-  }
-  @supports (height: 100svh) {
-    .sx-pin {
-      --sx-vh: 100svh;
-    }
-  }
-  @media (min-width: 64rem) {
-    .sx-pin {
-      --sx-strip: var(--strip, 0px);
-    }
-  }
-
-  .sx-sticky {
-    position: sticky;
-    top: 0;
-    height: var(--sx-avail);
-    display: flex;
     align-items: center;
-    justify-content: center;
   }
 
   .sx-frame {
@@ -81,7 +47,7 @@
     overflow: visible;
     pointer-events: none;
   }
-  /* the arrows are redrawn on every scroll frame: their own layer, so the rest is not repainted with them */
+  /* the streaks and the bead are redrawn on every frame: their own layer, so the rest is not repainted with them */
   .sx-fly {
     will-change: transform;
   }
@@ -240,51 +206,38 @@
     color: var(--ink-mute);
   }
   /* Was: a second cue, .sx-cue-b / .sx-cta, that faded in over this one: a "Who's behind the code" button (removed). */
-
-  /* ---------- the dots: one per station, at the left edge of the screen, only while the hero is being scrolled ----------
-     ProgressRail lives in the left aside (components/layout/Sidebar), so these are fixed to the viewport, not to the
-     stage. The controller sets the rail's opacity: it fades out once the hero has scrolled away, and on a phone it
-     stays hidden until the stage is near the top (the intro comes first there).
-     Was: absolute, at the picture's right edge, lifted by --lift to stay put while the stage scrolled away. */
-  .sx-rail {
-    position: fixed;
-    z-index: 20;
-    left: max(0.5rem, env(safe-area-inset-left));
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-    pointer-events: none;
+  .sx-chev {
+    display: inline-flex;
+    animation: sx-bob 1.9s ease-in-out infinite;
   }
-  @media (min-width: 64rem) {
-    .sx-rail {
-      left: 0.75rem;
+  @keyframes sx-bob {
+    0%,
+    100% {
+      transform: translateY(-2px);
+    }
+    50% {
+      transform: translateY(2px);
     }
   }
-  .sx-pip {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--ink) 30%, transparent);
-    transition:
-      height 0.25s var(--ease-out, ease-out),
-      background-color 0.25s var(--ease-out, ease-out);
-  }
-  .sx-pip[data-state="past"] {
-    background: color-mix(in oklab, var(--ink) 62%, transparent);
-  }
-  .sx-pip[data-state="on"] {
-    height: 22px;
-    background: var(--glaze-peach);
-  }
+
+  /* Was: four dots, one per station, fixed at the left edge while the hero was scrolled (.sx-rail / .sx-pip). The numbered
+     nav in the left aside is the page's one scroll indicator now (components/layout/Sidebar). */
 
   /* ---------- narrow: the headline and the cue stack around the picture ---------- */
+  /* The frame is the whole column wide here and only the picture (.sx-sq) is sized to fit the screen, with room left for
+     the headline above and the cue below: --sq is the picture's side and --u (the unit everything on it is placed in)
+     follows it. It is set on .sx-frame and .sx-sq, not on .sx-root: a container query cannot style its own container,
+     which is why the first version of this rule (`.sx-root { --sx-s: ... }`) never applied and a short phone's picture
+     was as wide as the column whatever the height. */
   @container sxr (max-width: 599px) {
-    .sx-pin {
-      /* room for the headline above and the cue below */
-      --sx-s: min(100cqw, calc(var(--sx-avail) - 2 * var(--sx-air) - 10rem));
+    .sx-frame {
+      width: 100%;
+      --sq: min(100cqw, calc(var(--sx-avail) - 2 * var(--sx-air) - 12.5rem));
+    }
+    .sx-sq {
+      width: var(--sq);
+      margin-inline: auto;
+      --u: calc(var(--sq) / 780);
     }
     .sx-frame {
       display: flex;
@@ -318,16 +271,10 @@
     }
   }
 
-  /* reduced motion: no pin, so nothing to scroll through; the controller draws the finished picture */
+  /* reduced motion: the controller draws the finished picture and nothing plays */
   @media (prefers-reduced-motion: reduce) {
-    .sx-pin {
-      --sx-run: 0px;
-    }
-    .sx-rail {
-      display: none;
-    }
-    .sx-pip {
-      transition: none;
+    .sx-chev {
+      animation: none;
     }
   }
 }

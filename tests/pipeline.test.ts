@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest"
 import {
-  activeStation,
   along,
-  ARROW_SPACING,
-  arrowPhase,
-  ARROW_SPEED,
-  arrowPose,
   beadPose,
-  easeToward,
-  handOff,
-  pinProgress,
-  pipeTint,
+  DURATION_MS,
+  EVEN_REACH,
+  gearAngles,
   ramp,
-  routeBounds,
+  STREAK_GAP,
+  STREAK_SPEED,
+  streakDash,
+  streaks,
+  STREAKS,
   stationSink,
   stationTint,
   tintMatrix,
@@ -26,21 +24,25 @@ const straight = (len: number): Route => ({
   points: Array.from({ length: Math.round(len / 5) + 1 }, (_, i) => [i * 5, 10, 0, i * 5] as const),
 })
 
-const steps = Array.from({ length: 101 }, (_, i) => i / 100)
+const steps = Array.from({ length: 201 }, (_, i) => i / 200)
+// where the real line meets the stations (components/hero/pipeline/scene.generated.ts): uneven on purpose
+const REACH = [0, 0.3, 0.62, 1] as const
 
 describe("timeline", () => {
-  it("starts with only the web station awake", () => {
+  it("starts with only the web station half awake and the line dormant", () => {
     const t = timeline(0)
     expect(t.lit).toEqual([0.55, 0, 0, 0])
-    expect(t.fill).toEqual([0, 0, 0])
+    expect(t.fill).toBe(0)
     expect([t.screen, t.done, ...t.lines]).toEqual([0, 0, 0, 0, 0])
   })
 
-  it("ends with every station lit, every pipe full and the output showing", () => {
-    const t = timeline(1)
-    expect(t.lit).toEqual([1, 1, 1, 1])
-    expect(t.fill).toEqual([1, 1, 1])
-    expect([t.screen, t.done, ...t.lines]).toEqual([1, 1, 1, 1, 1])
+  it("ends with every station lit, the whole line glowing and the output showing", () => {
+    for (const reach of [EVEN_REACH, REACH]) {
+      const t = timeline(1, reach)
+      expect(t.lit).toEqual([1, 1, 1, 1])
+      expect(t.fill).toBe(1)
+      expect([t.screen, t.done, ...t.lines]).toEqual([1, 1, 1, 1, 1])
+    }
   })
 
   it("clamps p outside 0 to 1", () => {
@@ -49,39 +51,43 @@ describe("timeline", () => {
   })
 
   it("never turns anything back off as p grows", () => {
-    let prev = timeline(0)
+    let prev = timeline(0, REACH)
     for (const p of steps) {
-      const t = timeline(p)
+      const t = timeline(p, REACH)
       t.lit.forEach((l, i) => expect(l).toBeGreaterThanOrEqual(prev.lit[i]))
-      t.fill.forEach((f, i) => expect(f).toBeGreaterThanOrEqual(prev.fill[i]))
       t.lines.forEach((l, i) => expect(l).toBeGreaterThanOrEqual(prev.lines[i]))
+      expect(t.fill).toBeGreaterThanOrEqual(prev.fill)
       expect(t.screen).toBeGreaterThanOrEqual(prev.screen)
       expect(t.done).toBeGreaterThanOrEqual(prev.done)
       prev = t
     }
   })
 
-  it("lights a station only once the pipe before it has nearly arrived", () => {
+  it("lights a station as the glowing head arrives at it, in order", () => {
     for (const p of steps) {
-      const t = timeline(p)
-      for (let i = 1; i < 4; i++) if (t.lit[i] > 0) expect(t.fill[i - 1]).toBeGreaterThan(0.8)
+      const t = timeline(p, REACH)
+      for (let i = 1; i < 4; i++) {
+        // nothing is lit before the glow is within a short way of it ...
+        if (t.lit[i] > 0) expect(t.fill).toBeGreaterThan(REACH[i] - 0.09)
+        // ... and it is fully lit once the glow has got there
+        if (t.fill >= REACH[i]) expect(t.lit[i]).toBe(1)
+      }
+      // a later station is never further along than an earlier one
+      for (let i = 1; i < 4; i++) expect(t.lit[i]).toBeLessThanOrEqual(t.lit[i - 1] + 1e-9)
     }
   })
 
-  it("only shows the output once the last pipe is full", () => {
+  it("only shows the output once the glow has all but arrived", () => {
     for (const p of steps) {
-      const t = timeline(p)
-      if (t.screen > 0) expect(t.fill[2]).toBe(1)
+      const t = timeline(p, REACH)
+      if (t.screen > 0) expect(t.fill).toBeGreaterThan(0.94)
+      if (t.done > 0) expect(t.screen).toBeGreaterThan(0)
     }
   })
 
-  it("spins the gears with scroll, in alternating directions", () => {
-    expect(timeline(0).gears).toEqual([0, -0, 0, -0])
-    const g = timeline(0.5).gears
-    expect(g[0]).toBeGreaterThan(0)
-    expect(g[1]).toBeLessThan(0)
-    expect(g[2]).toBeGreaterThan(0)
-    expect(g[3]).toBeLessThan(0)
+  it("takes a few seconds, not a scroll", () => {
+    expect(DURATION_MS).toBeGreaterThanOrEqual(3000)
+    expect(DURATION_MS).toBeLessThanOrEqual(5000)
   })
 })
 
@@ -93,12 +99,35 @@ describe("ramp", () => {
   })
 })
 
-describe("activeStation", () => {
-  it("is the last station that is more than half lit", () => {
-    expect(activeStation(timeline(0).lit)).toBe(0)
-    expect(activeStation(timeline(0.32).lit)).toBe(1)
-    expect(activeStation(timeline(0.58).lit)).toBe(2)
-    expect(activeStation(timeline(1).lit)).toBe(3)
+describe("gears", () => {
+  /** degrees per second around `ms`, from a 10ms step */
+  const speed = (ms: number, i: number) => ((gearAngles(ms + 10)[i] - gearAngles(ms)[i]) / 10) * 1000
+
+  it("start at rest", () => {
+    for (const a of gearAngles(0)) expect(a).toBeCloseTo(0)
+    for (const a of gearAngles(-50)) expect(a).toBeCloseTo(0)
+  })
+
+  it("turn in alternating directions, so meshing gears turn against each other", () => {
+    for (const ms of [200, 1000, 30000]) {
+      const g = gearAngles(ms)
+      expect(g[0]).toBeGreaterThan(0)
+      expect(g[1]).toBeLessThan(0)
+      expect(g[2]).toBeGreaterThan(0)
+      expect(g[3]).toBeLessThan(0)
+    }
+  })
+
+  it("start fast and settle into a slow, steady turn", () => {
+    for (let i = 0; i < 4; i++) {
+      const early = Math.abs(speed(0, i))
+      const late = Math.abs(speed(20000, i))
+      expect(early).toBeGreaterThan(100)
+      expect(late).toBeLessThan(30)
+      expect(late).toBeGreaterThan(5)
+      // steady: the same speed a little later
+      expect(Math.abs(speed(30000, i))).toBeCloseTo(late, 0)
+    }
   })
 })
 
@@ -106,7 +135,6 @@ describe("tint", () => {
   it("is the identity at full colour and full brightness", () => {
     expect(tintMatrix(1, 1)).toBe("1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0")
     expect(stationTint(1)).toBe(tintMatrix(1, 1))
-    expect(pipeTint(1)).toBe(tintMatrix(1, 1))
   })
 
   it("turns colour into luminance, scaled by brightness, when fully desaturated", () => {
@@ -123,9 +151,7 @@ describe("tint", () => {
   it("dims and sinks a dormant station, and settles a lit one", () => {
     expect(stationSink(0)).toBe(14)
     expect(stationSink(1)).toBe(0)
-    expect(pipeTint(0)).toBe(tintMatrix(0.25, 0.75))
-    // a pipe's tube has its colour back after a tenth of its fill
-    expect(pipeTint(0.1)).toBe(pipeTint(1))
+    expect(stationTint(0)).toBe(tintMatrix(0.38, 0.8))
   })
 })
 
@@ -168,122 +194,95 @@ describe("along", () => {
   })
 })
 
-describe("arrows", () => {
-  const r = straight(300)
-
-  it("rides only the lit part of a pipe", () => {
-    expect(arrowPose(r, 3, 0, 0)).toBeNull()
-    const lit = 150 / 300
-    const poses = Array.from({ length: 10 }, (_, k) => arrowPose(r, k, lit, 0))
-    for (const [k, pose] of poses.entries()) {
-      if (pose) expect(k * ARROW_SPACING).toBeLessThan(150)
-    }
-    expect(poses.filter(Boolean).length).toBeGreaterThan(0)
-  })
-
-  it("fades in near the start and out at the head", () => {
-    const fill = 0.5
-    const lit = 150
-    // an arrow 12 units into the pipe is still fading in; one a few units behind the head is nearly gone
-    expect(arrowPose(r, 0, fill, 12)!.opacity).toBeCloseTo((12 - 8) / 14)
-    expect(arrowPose(r, 0, fill, lit - 10)!.opacity).toBeCloseTo(10 / 28 - 0, 1)
-    expect(arrowPose(r, 0, fill, 60)!.opacity).toBe(1)
-  })
-
-  it("is hidden at the very start and the very head", () => {
-    expect(arrowPose(r, 0, 0.5, 8)).toBeNull()
-    expect(arrowPose(r, 0, 0.5, 150 - 6)).toBeNull()
-  })
-
-  it("flows at a steady pace and keeps its phase within one spacing", () => {
-    expect(arrowPhase(0)).toBe(0)
-    expect(arrowPhase(1000)).toBeCloseTo(ARROW_SPEED)
-    for (const ms of [0, 16, 250, 1200, 9999, 123456]) {
-      const ph = arrowPhase(ms)
-      expect(ph).toBeGreaterThanOrEqual(0)
-      expect(ph).toBeLessThan(ARROW_SPACING)
-    }
-  })
-
-  it("moves the same distance in the same time, however the page is scrolled", () => {
-    const step = arrowPhase(100) - arrowPhase(0)
-    expect(arrowPhase(600) - arrowPhase(500)).toBeCloseTo(step)
-  })
-})
-
 describe("bead", () => {
-  const routes = [straight(100), straight(200), straight(300)]
+  const route = straight(400)
 
-  it("is absent while no pipe is filling", () => {
-    expect(beadPose(routes, [0, 0, 0])).toBeNull()
-    expect(beadPose(routes, [1, 1, 1])).toBeNull()
+  it("is absent before the glow starts and once it has arrived", () => {
+    expect(beadPose(route, 0)).toBeNull()
+    expect(beadPose(route, 1)).toBeNull()
   })
 
-  it("leads the pipe that is filling", () => {
-    const b = beadPose(routes, [1, 0.5, 0])!
-    expect(b.x).toBeCloseTo(100)
+  it("leads the glow along the line", () => {
+    const b = beadPose(route, 0.5)!
+    expect(b.x).toBeCloseTo(200)
     expect(b.opacity).toBe(1)
+    expect(beadPose(route, 0.25)!.x).toBeCloseTo(100)
   })
 
   it("appears and leaves softly", () => {
-    expect(beadPose(routes, [0.03, 0, 0])!.opacity).toBeCloseTo(0.5)
-    expect(beadPose(routes, [0.96, 0, 0])!.opacity).toBeCloseTo(0.5)
+    expect(beadPose(route, 0.015)!.opacity).toBeCloseTo(0.5)
+    expect(beadPose(route, 0.98)!.opacity).toBeCloseTo(0.5)
   })
 })
 
-describe("scroll mapping", () => {
-  it("is linear across the pinned stretch", () => {
-    expect(pinProgress(0, 400)).toBe(0)
-    expect(pinProgress(200, 400)).toBe(0.5)
-    expect(pinProgress(400, 400)).toBe(1)
-    expect(pinProgress(900, 400)).toBe(1)
-    expect(pinProgress(-30, 400)).toBe(0)
+describe("streaks", () => {
+  const total = 1000
+  const loop = total + STREAK_GAP
+
+  it("are evenly spaced round one loop", () => {
+    const s = streaks(total, total, 0)
+    expect(s).toHaveLength(STREAKS)
+    for (let k = 1; k < STREAKS; k++) expect(s[k].head - s[k - 1].head).toBeCloseTo(loop / STREAKS)
   })
 
-  it("treats a missing pin (reduced motion) as finished", () => {
-    expect(pinProgress(0, 0)).toBe(1)
-    expect(pinProgress(0, Number.NaN)).toBe(1)
+  it("run at a steady pace, whatever else is going on", () => {
+    const a = streaks(total, total, 1000)
+    const b = streaks(total, total, 2000)
+    expect(b[0].head - a[0].head).toBeCloseTo(STREAK_SPEED)
+    // the same distance per second later on, and when only part of the line is glowing
+    const c = streaks(total, 300, 5000)
+    const d = streaks(total, 300, 6000)
+    expect(d[0].head - c[0].head).toBeCloseTo(STREAK_SPEED)
   })
 
-  it("holds the rail in place while it fades once the stage moves on", () => {
-    expect(handOff(100, 400)).toEqual({ rail: 1 })
-    expect(handOff(400, 400)).toEqual({ rail: 1 })
-    expect(handOff(470, 400)).toEqual({ rail: 0.5 })
-    expect(handOff(900, 400).rail).toBe(0)
-  })
-
-  it("has no rail when there is nothing to scroll through", () => {
-    expect(handOff(0, 0)).toEqual({ rail: 0 })
-  })
-})
-
-describe("easeToward", () => {
-  it("closes part of the gap per step and lands exactly", () => {
-    const a = easeToward(0, 1, 16, 80)
-    expect(a).toBeGreaterThan(0)
-    expect(a).toBeLessThan(0.25)
-    let v = 0
-    for (let i = 0; i < 200; i++) v = easeToward(v, 1, 16, 80)
-    expect(v).toBe(1)
-  })
-
-  it("does not move without time, and jumps without a time constant", () => {
-    expect(easeToward(0.2, 0.8, 0, 80)).toBe(0.2)
-    expect(easeToward(0.2, 0.8, 16, 0)).toBe(0.8)
-  })
-})
-
-describe("routeBounds", () => {
-  it("is the box around the points, grown by the padding on every side", () => {
-    const route: Route = {
-      len: 30,
-      points: [
-        [10, 40, 0, 0],
-        [30, 20, 0, 10],
-        [20, 60, 0, 30],
-      ],
+  it("start over after the gap past the end of the line", () => {
+    // one whole loop later (1234 ms is nowhere near a wrap) every streak is where it was
+    const loopMs = (loop / STREAK_SPEED) * 1000
+    const a = streaks(total, total, 1234)
+    const b = streaks(total, total, 1234 + loopMs)
+    a.forEach((s, k) => expect(b[k].head).toBeCloseTo(s.head, 3))
+    for (const t of [0, 123, 4567, 99999]) {
+      for (const s of streaks(total, total, t)) {
+        expect(s.head).toBeGreaterThanOrEqual(0)
+        expect(s.head).toBeLessThan(loop)
+      }
     }
-    expect(routeBounds(route)).toEqual({ x: 10, y: 20, w: 20, h: 40 })
-    expect(routeBounds(route, 5)).toEqual({ x: 5, y: 15, w: 30, h: 50 })
+  })
+
+  it("only show on the part of the line that is glowing", () => {
+    for (const t of [0, 500, 1500, 3000, 7000]) {
+      for (const s of streaks(total, 400, t)) if (s.head >= 400) expect(s.opacity).toBe(0)
+      for (const s of streaks(total, 0, t)) expect(s.opacity).toBe(0)
+    }
+  })
+
+  it("fade in after the start and out near the head and the end", () => {
+    const at = (head: number, glow: number) => {
+      // a streak whose head is at `head`, found by running until the first one gets there
+      const ms = (head / STREAK_SPEED) * 1000
+      return streaks(total, glow, ms)[0].opacity
+    }
+    expect(at(0, total)).toBe(0)
+    expect(at(20, total)).toBeCloseTo(0.5)
+    expect(at(40, total)).toBe(1)
+    expect(at(500, total)).toBe(1)
+    expect(at(700, 724)).toBeCloseTo(0.5) // 24 short of the glowing head
+    expect(at(985, 5000)).toBeCloseTo(0.5) // 15 short of the end of the line (the glow is not the limit here)
+  })
+
+  it("are never brighter than 1 or dimmer than 0", () => {
+    for (let t = 0; t < 20000; t += 137) {
+      for (const s of streaks(total, (t * 7) % total, t)) {
+        expect(s.opacity).toBeGreaterThanOrEqual(0)
+        expect(s.opacity).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
+  it("draw a layer as a dash whose head is where the streak's head is", () => {
+    // stroke-dasharray `${len} 99999`: the dash covers [-offset, len - offset], so its head is at len - offset
+    expect(streakDash(300, 96)).toBe(-204)
+    expect(96 - streakDash(300, 96)).toBe(300)
+    expect(streakDash(10, 60)).toBe(50)
   })
 })

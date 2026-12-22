@@ -47,7 +47,7 @@ export const skillGroups: SkillGroup[] = [
   },
   {
     id: "ml",
-    title: "Data & ML",
+    title: "Data, ML & GenAI",
     blurb: "Foundations first, then production.",
     items: [
       { name: "Python", level: 4 },

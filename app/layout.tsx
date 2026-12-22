@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 });
 
 const description =
-  "Portfolio of Tavonga Chitambira: a full stack engineer building real-time and data-driven web products.";
+  "Portfolio of Tavonga Chitambira: a full stack and GenAI engineer building real-time web products and the GenAI around them.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

@@ -1,17 +1,16 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { scene } from "@/components/hero/pipeline/scene.generated"
-import { ARROW_SPACING } from "@/lib/pipeline"
 import { emitModule, OUTPUT } from "@/scripts/pipeline-scene/emit.mjs"
 import { buildScene } from "@/scripts/pipeline-scene/scene.mjs"
 
 const fragments = () => [
   scene.defs,
   scene.floor,
-  scene.arrow,
   scene.bead,
+  scene.route.base,
+  scene.route.lit,
   ...scene.stations.flatMap((s) => [s.shadow, s.glow, s.platform, s.objects]),
-  ...scene.pipes.flatMap((p) => [p.base, p.lit]),
 ]
 
 describe("generated scene", () => {
@@ -19,9 +18,14 @@ describe("generated scene", () => {
     expect(readFileSync(OUTPUT, "utf8")).toBe(emitModule(buildScene()))
   })
 
-  it("has four stations and three pipes", () => {
+  it("has four stations on one line", () => {
     expect(scene.stations).toHaveLength(4)
-    expect(scene.pipes).toHaveLength(3)
+    expect(scene.route.len).toBeGreaterThan(500)
+    expect(scene.route.d.startsWith("M")).toBe(true)
+    // the old three pipes and their arrows are gone
+    expect(scene).not.toHaveProperty("pipes")
+    expect(scene).not.toHaveProperty("arrow")
+    expect(scene).not.toHaveProperty("arrowCounts")
   })
 
   it("defines every gradient and filter it refers to, once", () => {
@@ -40,16 +44,18 @@ describe("generated scene", () => {
     }
   })
 
-  it("rides one arrow per spacing along each pipe", () => {
-    scene.pipes.forEach((p, i) => expect(scene.arrowCounts[i]).toBe(Math.floor(p.len / ARROW_SPACING) + 1))
+  it("samples the line from its start to its end, in order", () => {
+    const { points, len } = scene.route
+    expect(points[0][3]).toBe(0)
+    expect(points[points.length - 1][3]).toBeCloseTo(len, 0)
+    for (let i = 1; i < points.length; i++) expect(points[i][3]).toBeGreaterThan(points[i - 1][3])
   })
 
-  it("samples every pipe from its start to its end, in order", () => {
-    for (const p of scene.pipes) {
-      expect(p.points[0][3]).toBe(0)
-      expect(p.points[p.points.length - 1][3]).toBeCloseTo(p.len, 0)
-      for (let i = 1; i < p.points.length; i++) expect(p.points[i][3]).toBeGreaterThan(p.points[i - 1][3])
-    }
+  it("meets the four stations in order, from the start of the line to its end", () => {
+    const { reach } = scene.route
+    expect(reach[0]).toBe(0)
+    expect(reach[3]).toBe(1)
+    for (let i = 1; i < 4; i++) expect(reach[i]).toBeGreaterThan(reach[i - 1])
   })
 
   it("keeps the hooks the run time looks for", () => {
@@ -57,6 +63,23 @@ describe("generated scene", () => {
     expect(objects.match(/data-gear="/g)).toHaveLength(4)
     expect(scene.stations[3].objects.match(/data-line="/g)).toHaveLength(3)
     expect(scene.screenLines).toHaveLength(3)
+  })
+
+  it("has light streaks that are warm, short of the line's length and brightest at the head", () => {
+    expect(scene.streak.length).toBeGreaterThanOrEqual(3)
+    for (const layer of scene.streak) {
+      expect(layer.len).toBeGreaterThan(0)
+      expect(layer.len).toBeLessThan(scene.route.len / 4)
+      expect(layer.opacity).toBeGreaterThan(0)
+      expect(layer.opacity).toBeLessThanOrEqual(1)
+      expect(layer.color).toMatch(/^oklch\(/)
+    }
+    // the layers run from the long, faint tail to the short, hot head
+    const body = scene.streak.slice(0, 4)
+    for (let i = 1; i < body.length; i++) {
+      expect(body[i].len).toBeLessThan(body[i - 1].len)
+      expect(body[i].opacity).toBeGreaterThanOrEqual(body[i - 1].opacity)
+    }
   })
 
   it("fits the 780 box", () => {

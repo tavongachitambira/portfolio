@@ -58,8 +58,11 @@ describe("filterCommands", () => {
 
   it("finds a command through its keywords", () => {
     expect(labels(filterCommands(commands, "cv"))).toContain("Open résumé")
-    expect(labels(filterCommands(commands, "hire"))).toContain("Contact")
-    expect(labels(filterCommands(commands, "behind the code"))).toContain("Profile")
+    expect(labels(filterCommands(commands, "hire"))).toContain("Get in touch")
+    // the old name still finds it
+    expect(labels(filterCommands(commands, "contact"))).toContain("Get in touch")
+    expect(labels(filterCommands(commands, "behind the code"))).toContain("Who's behind the code")
+    expect(labels(filterCommands(commands, "profile"))).toContain("Who's behind the code")
   })
 
   it("needs every word to match", () => {
