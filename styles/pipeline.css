@@ -220,8 +220,7 @@
     }
   }
 
-  /* Was: four dots, one per station, fixed at the left edge while the hero was scrolled (.sx-rail / .sx-pip). The numbered
-     nav in the left aside is the page's one scroll indicator now (components/layout/Sidebar). */
+
 
   /* ---------- narrow: the headline and the cue stack around the picture ---------- */
   /* The frame is the whole column wide here and only the picture (.sx-sq) is sized to fit the screen, with room left for

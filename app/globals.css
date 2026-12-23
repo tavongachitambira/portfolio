@@ -11,6 +11,10 @@
 @custom-variant tall (@media (min-height: 850px));
 @custom-variant short (@media (max-height: 700px));
 
+@theme {
+  --breakpoint-lg: 72rem;
+}
+
 @theme inline {
   --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
@@ -123,7 +127,7 @@
   --nav-pad: 0.5rem; /* vertical padding of one section link */
   --stage-w: 17rem; /* width of the Web x ML stage */
 }
-@media (min-width: 64rem) {
+@media (min-width: 72rem) {
   :root {
     --stack-gap: clamp(1.5rem, 6vh, 3.5rem);
     --intro-gap: clamp(0.75rem, 2.4vh, 1.5rem);
@@ -173,10 +177,10 @@
      viewport (the section pill covers the top of each screen, see `.screen`); desktop has the column under the top bar. */
   --screen-h: 100svh;
 }
-@media (min-width: 64rem) {
+@media (min-width: 72rem) {
   .landing { --screen-h: calc(100svh - var(--strip)); }
 }
-@media (min-width: 64rem) {
+@media (min-width: 72rem) {
   /* The stage fills what is left under the strip (was 100svh - 11.8rem, see "Desktop rhythm" above).
      The width caps are raised from 28rem / 30rem to 32rem / 36rem so the blocks still fill the screen on
      taller monitors instead of floating in extra air; on laptop heights the height term is what limits. */
@@ -216,14 +220,14 @@
     /* a hard flick moves one screen, it does not skip any */
     scroll-snap-stop: always;
   }
-  @media (min-width: 64rem) {
+  @media (min-width: 72rem) {
     .screen {
       --screen-pt: 1.5rem;
       --screen-pb: 1.5rem;
     }
   }
 }
-@media (max-width: 63.999rem) {
+@media (max-width: 71.999rem) {
   html[data-landing] {
     scroll-snap-type: y mandatory;
   }
@@ -259,55 +263,31 @@
   }
 }
 
-/* THE NUMBERED NAV IS THE PAGE'S SCROLL INDICATOR (desktop; components/layout/Sidebar). hooks/useNavProgress writes
-   --nav-p on the <nav> as the page scrolls: 0 when the first section fills the view, 1 at the second, 4 at the fifth,
-   fractions in between, and negative over the hero. Each link carries its own index (--i); its dot lights as the
-   progress reaches it and the line below it fills as the progress leaves it, so the dots and the line are the numbers'
-   own. (Was: a marker that jumped to the active link, and four separate dots fixed at the right edge during the hero.) */
-.nav-track {
-  --nav-p: -1;
-}
+/* The active section's nav dot stretches into the current-position marker. */
 .nav-dot {
-  --on: clamp(0, calc(var(--nav-p) - var(--i) + 1), 1);
   position: absolute;
   top: 50%;
   left: 0.1875rem;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin-top: -0.21875rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-top: -0.1875rem;
   border-radius: 9999px;
-  border: 1px solid color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  border: 1px solid transparent;
   box-sizing: border-box;
   z-index: 1;
+  background: color-mix(in oklab, var(--ink) 38%, transparent);
+  transition:
+    height 250ms ease-out,
+    margin-top 250ms ease-out,
+    background-color 250ms ease-out,
+    border-color 250ms ease-out;
 }
-.nav-dot::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: var(--primary);
-  opacity: var(--on);
-  transform: scale(calc(0.5 + 0.5 * var(--on)));
-}
-/* the current one also gets the soft ring */
 [aria-current="location"] > .nav-dot {
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 20%, transparent);
-}
-.nav-seg {
-  position: absolute;
-  top: 50%;
-  left: 0.40625rem;
-  width: 1px;
-  height: 100%;
-  background: color-mix(in oklab, var(--muted-foreground) 28%, transparent);
-}
-.nav-seg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--primary);
-  transform-origin: top;
-  transform: scaleY(clamp(0, calc(var(--nav-p) - var(--i)), 1));
+  height: 1.375rem;
+  margin-top: -0.6875rem;
+  border-color: transparent;
+  border-radius: 9999px;
+  background: var(--glaze-peach);
 }
 
 @keyframes blink {

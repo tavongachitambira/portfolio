@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export function useIsMobile(breakpoint = 1024) {
+export function useIsMobile(breakpoint = 1152) {
   const query = `(max-width: ${breakpoint - 1}px)`;
   return useSyncExternalStore(
     (cb) => {

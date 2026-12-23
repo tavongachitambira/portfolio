@@ -27,8 +27,7 @@ import {
      data-bead              the packet at the head of the glow
      data-gear="n"          the four turning gears;     data-line="n"   the three text lines on the output screen
      data-label="i" / data-leader="i"   words and lines, dimmed with their station
-   Was also: data-pipe-*, data-arrow and data-pip (three pipes with their own fills, an arrow every 68 units, and the
-   scroll dots that now live in the left aside's numbered nav). */
+   Was also: data-pipe-* and data-arrow for the old multi-pipe route. */
 
 const route: Route = { len: scene.route.len, points: scene.route.points }
 

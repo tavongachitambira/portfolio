@@ -27,15 +27,13 @@ export default function Home() {
   const isMobile = useIsMobile()
   const mainRef = useRef<HTMLElement>(null)
   const leftRef = useRef<HTMLElement>(null)
-  const navRef = useRef<HTMLElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const forwardFrom = useMemo(() => [leftRef, barRef], [])
 
-  // the section on screen (the pill on a phone, the lit number in the left nav) and, on desktop, how far the page has
-  // scrolled through them, written into the nav as --nav-p (the dots and lines of the numbered nav follow it)
+  // the section on screen (the pill on a phone and the active marker in the left nav)
   // Was: useActiveSection(sectionIds, rightRef, isMobile), which only knew the active one.
-  const activeSection = useNavProgress(mainRef, rightRef, navRef, sectionIds, isMobile)
+  const activeSection = useNavProgress(mainRef, rightRef, sectionIds, isMobile)
   // Desktop: the wheel over the left aside and over the top bar (which don't scroll) scrolls the column, and the
   // column moves one screen per wheel gesture at the end of each screen (lib/pager.ts).
   // Was: useWheelForward(leftRef, rightRef, ...) and useWheelForward(barRef, rightRef, ...), forwarding only.
@@ -68,7 +66,12 @@ export default function Home() {
       <InitialLoader />
       {/* `landing` (globals.css) holds the desktop strip/bar variables that useRowAlign feeds */}
       <main ref={mainRef} className="landing flex flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
-        <Sidebar asideRef={leftRef} navRef={navRef} activeSection={activeSection} onNavigate={handleNavClick} />
+        <Sidebar
+          asideRef={leftRef}
+          isMobile={isMobile}
+          activeSection={activeSection}
+          onNavigate={handleNavClick}
+        />
 
         {/* Right column. Desktop: [top bar] + [scroller], stacked, so the scroller starts under the bar.
             Was: <div className="relative lg:h-screen lg:w-2/3 lg:overflow-hidden xl:w-3/5"> */}
