@@ -71,6 +71,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
   }
   .sx-lab {
     position: absolute;
@@ -116,7 +120,9 @@
     --bulb-color: color-mix(in oklab, var(--glaze-plum) 30%, var(--clay-base));
     font-size: max(8px, calc(var(--u) * 9));
   }
-  @container sxf (max-width: 559px) {
+  /* Keep the station annotations readable in the desktop side panel. On very small screens they would crowd
+     the picture, so only the station name remains. */
+  @container sxf (max-width: 399px) {
     .sx-ls {
       display: none;
     }

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export function RotatingText({
   items,
-  interval = 3000,
+  interval = 3500,
   className,
 }: {
   items: readonly string[];
@@ -31,7 +31,7 @@ export function RotatingText({
           initial={{ y: "100%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "-100%", opacity: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           {items[i]}
         </motion.span>

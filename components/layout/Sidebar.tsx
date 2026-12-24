@@ -69,7 +69,7 @@ export function Sidebar({ asideRef, isMobile, activeSection, onNavigate }: Sideb
       // socials. Between 1152 and 1279px wide the social row wraps onto a second line unless the window is short
       // (see the row below), which makes the content 640 instead of 542.
       // Was: lg:gap-18.
-      className="flex w-full flex-col gap-10 px-6 max-lg:min-h-svh max-lg:snap-start max-lg:snap-always max-lg:justify-center max-lg:gap-[clamp(2rem,5svh,3.5rem)] max-lg:pt-[4.25rem] max-lg:pb-6 lg:sticky lg:top-0 lg:h-screen lg:w-1/3 lg:justify-center lg:[--aside-c:542px] lg:max-xl:[--aside-c:640px] lg:max-xl:short:[--aside-c:542px] lg:gap-[clamp(1rem,calc((100svh_-_var(--aside-c))_/_2),4.5rem)] lg:px-6 lg:py-4 xl:w-2/5 xl:px-12"
+      className="flex w-full flex-col gap-10 px-6 max-lg:min-h-svh max-lg:snap-start max-lg:snap-always max-lg:justify-around max-lg:gap-[clamp(2.5rem,8svh,5rem)] max-lg:pt-[4.25rem] max-lg:pb-6 lg:sticky lg:top-0 lg:h-screen lg:w-1/3 lg:justify-center lg:[--aside-c:542px] lg:max-xl:[--aside-c:640px] lg:max-xl:short:[--aside-c:542px] lg:gap-[clamp(1rem,calc((100svh_-_var(--aside-c))_/_2),4.5rem)] lg:px-6 lg:py-4 xl:w-2/5 xl:px-12"
     >
       {/* Block 1: intro. data-row="first" / "last" are the anchors hooks/useRowAlign measures, so the
           right column's top bar lines up with "Hi, my name is" and its footer with the social row. */}
