@@ -25,7 +25,7 @@ const segment = cn(
 // )
 
 const dockSegment = cn(
-  "flex h-10 min-w-20 items-center justify-center gap-2 rounded-full px-3 text-xs font-medium text-foreground/65",
+  "grid size-9 shrink-0 place-items-center rounded-full text-foreground/65",
   "transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground",
   focus,
   press,
@@ -138,7 +138,6 @@ export function AssistTriggers({
             <span aria-hidden className="mx-0.5 h-5 w-px bg-foreground/10" />
             <button {...ask} className={dockSegment}>
               <Sparkles className="size-4 text-primary/80" aria-hidden />
-              <span>Ask</span>
             </button>
           </>
         )}
