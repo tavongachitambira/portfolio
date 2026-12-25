@@ -63,6 +63,21 @@
   to { opacity: 1; }
 }
 
+@keyframes loader-dot {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.loader-ellipsis {
+  display: inline-flex;
+  margin-left: 0.1em;
+}
+.loader-ellipsis span {
+  display: inline-block;
+  animation: loader-dot 1.2s ease-in-out infinite;
+}
+.loader-ellipsis span:nth-child(2) { animation-delay: 150ms; }
+.loader-ellipsis span:nth-child(3) { animation-delay: 300ms; }
+
 /* first-visit preloader: the tilted rings turn in place (components/layout/RingGauge).
    --ring-dur is one full turn; --ring-len is the length of the path the dashes run around. */
 @keyframes ring-spin {
@@ -101,5 +116,10 @@
     transition-duration: 0.001ms !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .loader-ellipsis span {
+    animation: none;
+    opacity: 0.8;
   }
 }

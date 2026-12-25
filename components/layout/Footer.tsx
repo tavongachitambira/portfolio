@@ -185,12 +185,9 @@ export function Footer() {
           in it, so at the end of the scroll it sits on the same line as that row (the scroller's end padding
           is --row-bottom, measured from it). mt-8 replaces pt-8 so the minimum height is the row itself. */}
       <div className="mt-8 short:mt-4 flex flex-col gap-3 max-lg:short:gap-1 text-xs text-muted-foreground lg:min-h-(--ctl) lg:flex-row lg:items-center lg:justify-between">
-        <p className="order-2 text-[11px] tracking-wide text-muted-foreground/70 lg:order-1">© 2026
+        <p className="text-[11px] tracking-wide text-muted-foreground/70">© 2026
         <span className="font-semibold pl-1">Tavonga Chitambira</span>
         . All rights reserved.</p>
-        <p className="order-1 lg:order-2">
-          <a href="https://github.com/cypherx72/portfolio" target="_blank" rel="noopener noreferrer" className="transition-colors font-medium tracking-wide text-[11px] hover:text-primary">View Source</a>
-        </p>
       </div>
       </div>
     </motion.footer>

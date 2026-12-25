@@ -16,7 +16,7 @@ export default function SkillsPage() {
       <SkillMeters />
 
       <section aria-labelledby="activity-title" className="mt-20">
-        <h2 id="activity-title" className="mb-6 text-lg font-semibold">
+        <h2 id="activity-title" className="mb-6 text-xl font-bold tracking-wide">
           Activity
         </h2>
         <Stats />
