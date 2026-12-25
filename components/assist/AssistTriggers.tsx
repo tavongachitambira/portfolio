@@ -17,6 +17,9 @@ const segment = cn(
   focus,
   press,
 )
+
+const puff = cn("clay clay-btn grid size-9 shrink-0 place-items-center rounded-full", focus)
+const groove = "clay-well mx-1 h-5 w-[3px] shrink-0 [--clay-radius:999px] [--clay-elev:var(--e-well-sm)]"
 // Was: the bare icon button used by the dock and by the pair in the phone's section pill. Both are clay now (puff).
 // const bare = cn(
 //   "grid size-8 place-items-center rounded-full text-foreground/70 hover:bg-foreground/10 hover:text-foreground",
@@ -39,8 +42,8 @@ const dockSegment = cn(
 
    "topbar" is the landing page's clay bar across the top of the right column (desktop): it fills the
    width its parent gives it and is as tall as --bar-h (its vertical padding is --bar-py, in globals.css).
-   "icons" lives in the phone's section pill (components/layout/MobileNav): two flat icon controls inside
-   one raised clay shell. "dock" is the small, quiet segmented control on inner pages; the page stays
+   "icons" lives in the phone's section pill (components/layout/MobileNav): a quiet Search button and
+   a glazed Ask button. "dock" is the small, quiet segmented control on inner pages; the page stays
    the focus, while Search and Ask remain easy to reach. */
 export function AssistTriggers({
   className,
@@ -146,17 +149,18 @@ export function AssistTriggers({
   }
 
   if (variant === "icons") {
-    const phoneIcon = cn("grid size-9 shrink-0 place-items-center rounded-full", focus, press)
-
     return (
-      <div role="group" aria-label="Search and ask" className={cn("flex items-center gap-1", className)}>
-        <button {...search} className={cn(phoneIcon, "text-foreground/70 hover:bg-foreground/10 hover:text-foreground")}>
+      <div role="group" aria-label="Search and ask" className={cn("flex items-center", className)}>
+        <button {...search} className={cn(puff, "text-foreground/70 hover:text-foreground")}>
           <Search className="size-4" aria-hidden />
         </button>
         {askEnabled && (
-          <button {...ask} className={cn(phoneIcon, "bg-primary/10 text-primary hover:bg-primary/15")}>
-            <Sparkles className="size-4" aria-hidden />
-          </button>
+          <>
+            <span aria-hidden className={groove} />
+            <button {...ask} className={cn(puff, "clay-glaze text-on-glaze")}>
+              <Sparkles className="size-4" aria-hidden />
+            </button>
+          </>
         )}
       </div>
     )

@@ -29,7 +29,7 @@ export function MobileNav({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.2 }}
-          // One raised shell; the flat icon controls avoid stacking their edges with the pill's rim.
+          // Keep the familiar pill treatment on the landing page: quiet Search beside glazed Ask.
           className="clay clay-sm fixed top-3 right-4 left-4 z-50 flex h-11 items-center gap-2 pr-1 pl-5 lg:hidden"
         >
           {/* Was: <AnimatePresence mode="wait"><motion.span key=... initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
