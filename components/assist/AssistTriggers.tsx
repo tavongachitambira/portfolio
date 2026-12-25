@@ -24,11 +24,12 @@ const segment = cn(
 //   press,
 // )
 
-// The icon button of the dock and of the phone's pair: puffy clay, with its own hover lift and press (styles/clay.css).
-// Add `clay-flat` for the quiet kind that only rises when you reach for it, `clay-glaze` for the glowing one.
-const puff = cn("clay clay-btn grid size-9 shrink-0 place-items-center rounded-full", focus)
-// The line between Search and Ask: a groove cut into the clay (a tiny well), not a drawn rule.
-const groove = "clay-well mx-1 h-5 w-[3px] shrink-0 [--clay-radius:999px] [--clay-elev:var(--e-well-sm)]"
+const dockSegment = cn(
+  "flex h-10 min-w-20 items-center justify-center gap-2 rounded-full px-3 text-xs font-medium text-foreground/65",
+  "transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground",
+  focus,
+  press,
+)
 
 /* The always-visible way in: ⌘K search and, when it is switched on, Ask.
 
@@ -38,10 +39,9 @@ const groove = "clay-well mx-1 h-5 w-[3px] shrink-0 [--clay-radius:999px] [--cla
 
    "topbar" is the landing page's clay bar across the top of the right column (desktop): it fills the
    width its parent gives it and is as tall as --bar-h (its vertical padding is --bar-py, in globals.css).
-   "icons" lives in the phone's section pill (components/layout/MobileNav): Search, a groove, and Ask as
-   the one glowing button. "dock" is the corner pill the inner pages use (components/assist/AssistDock
-   hides it on the landing page): a raised clay pill with the same two buttons and the groove between
-   them. */
+   "icons" lives in the phone's section pill (components/layout/MobileNav): two flat icon controls inside
+   one raised clay shell. "dock" is the small, quiet segmented control on inner pages; the page stays
+   the focus, while Search and Ask remain easy to reach. */
 export function AssistTriggers({
   className,
   variant = "bar",
@@ -121,28 +121,24 @@ export function AssistTriggers({
   }
 
   if (variant === "dock") {
-    // A small corner dock: icons only, fixed to the bottom-right on every screen size. A raised clay pill
-    // holding two puffy buttons with a groove between them; the sparkle stays in the accent colour so it
-    // still reads as "something to try".
-    // Was (quiet frosted glass, bare icons): className "fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-0.5 rounded-full border border-foreground/10 bg-background/70 p-1 backdrop-blur-md shadow-[0_6px_20px_-10px_rgb(0_0_0/0.55)]",
-    // its buttons were `bare` (size-9, hover:bg-foreground/10) and there was no line between them.
     return (
       <div
         role="group"
         aria-label="Search and ask"
         className={cn(
-          "clay clay-sm fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-center p-1 [--clay-radius:999px]",
+          "clay clay-xs fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-center p-1 [--clay-radius:999px]",
           className,
         )}
       >
-        <button {...search} className={cn(puff, "text-foreground/70 hover:text-foreground")}>
-          <Search className="size-[18px]" aria-hidden />
+        <button {...search} className={dockSegment}>
+          <Search className="size-4" aria-hidden />
         </button>
         {askEnabled && (
           <>
-            <span aria-hidden className={groove} />
-            <button {...ask} className={puff}>
-              <Sparkles className="size-[18px] text-primary" aria-hidden />
+            <span aria-hidden className="mx-0.5 h-5 w-px bg-foreground/10" />
+            <button {...ask} className={dockSegment}>
+              <Sparkles className="size-4 text-primary/80" aria-hidden />
+              <span>Ask</span>
             </button>
           </>
         )}
@@ -151,23 +147,17 @@ export function AssistTriggers({
   }
 
   if (variant === "icons") {
-    // The pair at the right of the phone's section pill: the same pieces as the dock, with a groove between
-    // them, but Ask is the one glowing button, glazed like "Explore my work" (the default Button is
-    // clay + clay-glaze + clay-btn + text-on-glaze, and so is this).
-    // Was (bare icons, size-9 tap targets, no line between them, the sparkle in text-primary):
-    // <div className="flex items-center gap-0.5"> <button className={cn(bare, "size-9")}> ... </button> </div>
+    const phoneIcon = cn("grid size-9 shrink-0 place-items-center rounded-full", focus, press)
+
     return (
-      <div role="group" aria-label="Search and ask" className={cn("flex items-center", className)}>
-        <button {...search} className={cn(puff, "text-foreground/70 hover:text-foreground")}>
+      <div role="group" aria-label="Search and ask" className={cn("flex items-center gap-1", className)}>
+        <button {...search} className={cn(phoneIcon, "text-foreground/70 hover:bg-foreground/10 hover:text-foreground")}>
           <Search className="size-4" aria-hidden />
         </button>
         {askEnabled && (
-          <>
-            <span aria-hidden className={groove} />
-            <button {...ask} className={cn(puff, "clay-glaze text-on-glaze")}>
-              <Sparkles className="size-4" aria-hidden />
-            </button>
-          </>
+          <button {...ask} className={cn(phoneIcon, "bg-primary/10 text-primary hover:bg-primary/15")}>
+            <Sparkles className="size-4" aria-hidden />
+          </button>
         )}
       </div>
     )

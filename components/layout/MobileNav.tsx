@@ -29,10 +29,7 @@ export function MobileNav({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.2 }}
-          // Was: "clay clay-sm fixed top-3 right-4 left-4 z-50 flex h-11 items-center overflow-hidden px-5 lg:hidden"
-          // Search and Ask sit at the right end of the pill; pr-1 keeps the last round button concentric with the pill's end.
-          // Was (before Ask got its glow): "clay clay-sm fixed top-3 right-4 left-4 z-50 flex h-11 items-center gap-2 overflow-hidden pr-1 pl-5 lg:hidden".
-          // overflow-hidden is gone so the glow can spill past the pill the way "Explore my work"'s does; the label truncates itself.
+          // One raised shell; the flat icon controls avoid stacking their edges with the pill's rim.
           className="clay clay-sm fixed top-3 right-4 left-4 z-50 flex h-11 items-center gap-2 pr-1 pl-5 lg:hidden"
         >
           {/* Was: <AnimatePresence mode="wait"><motion.span key=... initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
